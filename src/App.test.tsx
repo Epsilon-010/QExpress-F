@@ -178,6 +178,39 @@ describe('app layout', () => {
     expect(window.location.pathname).toBe('/')
   })
 
+  it('stays on the open page when the logout fails', async () => {
+    stubApi({
+      ...noSession,
+      ...sessionOf(staff1),
+      'GET /api/v1/workers': () => json(200, []),
+      'POST /api/v1/auth/logout': () => problem(500, 'Internal Server Error'),
+    })
+
+    const { user } = renderApp('/workers')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cerrar la sesión.')
+    expect(window.location.pathname).toBe('/workers')
+  })
+
+  it('sends one logout request when the button is clicked twice', async () => {
+    let answer: (response: Response) => void = () => {}
+    const { callsTo } = stubApi({
+      ...noSession,
+      ...sessionOf(staff1),
+      'POST /api/v1/auth/logout': () => new Promise<Response>((resolve) => (answer = resolve)),
+    })
+
+    const { user } = renderApp('/')
+    const button = await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await user.click(button)
+    await user.click(button)
+    answer(noContent())
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(callsTo('POST /api/v1/auth/logout')).toHaveLength(1)
+  })
+
   it('clears the logout error when the next attempt works', async () => {
     stubApi({
       ...noSession,

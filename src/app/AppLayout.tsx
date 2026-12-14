@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Outlet, useNavigate } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel } from '../features/auth/roleLabels.ts'
 import type { User } from '../shared/api/types.ts'
 import { ErrorAlert } from '../shared/ui/DataTable.tsx'
@@ -23,13 +23,24 @@ const SCREENS: readonly { path: string; label: string }[] = [
 
 export function AppLayout({ user, onLogout }: AppLayoutProps) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [logoutFailed, setLogoutFailed] = useState(false)
 
+  const [loggingOut, setLoggingOut] = useState(false)
+
   async function logout() {
+    const openPage = `${location.pathname}${location.search}`
     setLogoutFailed(false)
+    setLoggingOut(true)
     // Leave the current page first, so the next person to log in starts at the home page.
     await navigate('/', { replace: true })
-    setLogoutFailed(!(await onLogout()))
+    const ended = await onLogout()
+    setLoggingOut(false)
+    if (!ended) {
+      setLogoutFailed(true)
+      // The session is still open: go back to where the user was.
+      await navigate(openPage, { replace: true })
+    }
   }
 
   return (
@@ -54,7 +65,12 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
             <span className="font-medium">{user.name}</span>{' '}
             <span className="text-ink-muted">{roleLabel(user.role)}</span>
           </p>
-          <button type="button" onClick={() => void logout()} className={BUTTON_SECONDARY}>
+          <button
+            type="button"
+            disabled={loggingOut}
+            onClick={() => void logout()}
+            className={BUTTON_SECONDARY}
+          >
             Cerrar sesión
           </button>
         </div>
