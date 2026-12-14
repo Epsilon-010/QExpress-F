@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import { GENERIC_ERROR_MESSAGE, problemMessage } from '../../shared/api/problemMessage.ts'
 import type { User } from '../../shared/api/types.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import {
   BUTTON_DANGER,
   BUTTON_PRIMARY,
@@ -11,6 +12,8 @@ import {
   PAGE_TITLE,
 } from '../../shared/ui/styles.ts'
 import { roleLabel } from '../auth/roleLabels.ts'
+import { useCurrentUser } from '../auth/useCurrentUser.ts'
+import { useSession } from '../auth/useSession.ts'
 import { UserForm } from './UserForm.tsx'
 import { EMPTY_USER_FORM, type UserFormValues, userChanges, userFormValues } from './userFormRules.ts'
 
@@ -39,6 +42,10 @@ export function UsersPage() {
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const [saving, setSaving] = useState(false)
   const [changeError, setChangeError] = useState<string | null>(null)
+  const currentUser = useCurrentUser()
+  const { updateUser } = useSession()
+  // The row whose change is on its way: its actions stay disabled until the server answers.
+  const busyId = saving && (panel.kind === 'edit' || panel.kind === 'delete') ? panel.user.id : null
 
   useEffect(() => {
     let active = true
@@ -95,9 +102,15 @@ export function UsersPage() {
       setPanel(CLOSED)
       return
     }
-    void change(() =>
-      api.PATCH('/api/v1/users/{user_id}', { params: { path: { user_id: user.id } }, body: changes }),
-    )
+    void change(async () => {
+      const answer = await api.PATCH('/api/v1/users/{user_id}', {
+        params: { path: { user_id: user.id } },
+        body: changes,
+      })
+      // The header shows the signed-in user, so it must follow an admin who edits their own data.
+      if (answer.data?.id === currentUser.id) updateUser(answer.data)
+      return answer
+    })
   }
 
   function remove(user: User) {
@@ -173,34 +186,18 @@ export function UsersPage() {
           {list.error}
         </p>
       ) : null}
-      {list?.users ? <UsersTable users={list.users} onOpen={open} /> : null}
+      {list?.users ? <UsersTable users={list.users} busyId={busyId} onOpen={open} /> : null}
     </section>
   )
 }
 
-/** A titled block that takes the keyboard focus when it opens, so the next Tab lands inside it. */
-function PanelSection({ title, children }: { title: string; children: ReactNode }) {
-  const titleId = useId()
-  const titleRef = useRef<HTMLHeadingElement>(null)
-
-  useEffect(() => {
-    titleRef.current?.focus()
-  }, [])
-
-  return (
-    <section
-      aria-labelledby={titleId}
-      className="flex flex-col gap-4 rounded border border-line bg-surface p-6"
-    >
-      <h2 id={titleId} ref={titleRef} tabIndex={-1} className="text-lg font-semibold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
+interface UsersTableProps {
+  users: User[]
+  busyId: string | null
+  onOpen: (panel: Panel) => void
 }
 
-function UsersTable({ users, onOpen }: { users: User[]; onOpen: (panel: Panel) => void }) {
+function UsersTable({ users, busyId, onOpen }: UsersTableProps) {
   return (
     <div className="overflow-x-auto rounded border border-line bg-surface">
       <table className="w-full text-left text-sm">
@@ -235,6 +232,7 @@ function UsersTable({ users, onOpen }: { users: User[]; onOpen: (panel: Panel) =
                   <button
                     type="button"
                     aria-label={`Editar ${user.name}`}
+                    disabled={user.id === busyId}
                     onClick={() => onOpen({ kind: 'edit', user })}
                     className={BUTTON_SECONDARY}
                   >
@@ -243,6 +241,7 @@ function UsersTable({ users, onOpen }: { users: User[]; onOpen: (panel: Panel) =
                   <button
                     type="button"
                     aria-label={`Eliminar ${user.name}`}
+                    disabled={user.id === busyId}
                     onClick={() => onOpen({ kind: 'delete', user })}
                     className={BUTTON_DANGER}
                   >

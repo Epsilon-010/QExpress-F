@@ -1,0 +1,137 @@
+import { useState } from 'react'
+import { api } from '../../shared/api/client.ts'
+import type { Vehicle } from '../../shared/api/types.ts'
+import { useChange } from '../../shared/api/useChange.ts'
+import { useLoaded } from '../../shared/api/useLoaded.ts'
+import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
+import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { PanelSection } from '../../shared/ui/PanelSection.tsx'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '../../shared/ui/styles.ts'
+import { TextForm } from '../../shared/ui/TextForm.tsx'
+import {
+  EMPTY_VEHICLE_FORM,
+  VEHICLE_FIELDS,
+  type VehicleFormValues,
+  validateVehicleForm,
+  vehicleFormValues,
+} from './vehicleFormRules.ts'
+
+type Panel = { kind: 'closed' } | { kind: 'create' } | { kind: 'edit'; vehicle: Vehicle }
+
+const CLOSED: Panel = { kind: 'closed' }
+const HEADERS = ['Marca', 'Modelo', 'Tipo', 'Color', 'Placas', 'N.º de serie', 'N.º de motor', 'Acciones']
+/** The most the backend returns in one page; the vehicles of one customer are shown without paging. */
+const MAX_VEHICLES = 100
+
+/** The vehicles of one customer, with the forms to add one and to edit each. */
+export function CustomerVehicles({ customerId }: { customerId: string }) {
+  const [panel, setPanel] = useState<Panel>(CLOSED)
+  const change = useChange()
+  const list = useLoaded(customerId, () =>
+    api.GET('/api/v1/vehicles', {
+      params: { query: { customer_id: customerId, limit: MAX_VEHICLES, offset: 0 } },
+    }),
+  )
+  const vehicles = list.state?.data?.items
+
+  function open(next: Panel) {
+    change.clearError()
+    setPanel(next)
+  }
+
+  async function create(values: VehicleFormValues) {
+    const { brand, model, ...optional } = values
+    const body = { customer_id: customerId, brand, model, ...filledText(optional) }
+    if (!(await change.send(() => api.POST('/api/v1/vehicles', { body })))) return
+    setPanel(CLOSED)
+    list.reload()
+  }
+
+  async function update(vehicle: Vehicle, values: VehicleFormValues) {
+    const body = changedText(vehicle, values)
+    if (Object.keys(body).length > 0) {
+      const accepted = await change.send(
+        () =>
+          api.PATCH('/api/v1/vehicles/{vehicle_id}', { params: { path: { vehicle_id: vehicle.id } }, body }),
+        vehicle.id,
+      )
+      if (!accepted) return
+      list.reload()
+    }
+    setPanel(CLOSED)
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold">Vehículos</h2>
+        {panel.kind === 'closed' ? (
+          <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
+            Nuevo vehículo
+          </button>
+        ) : null}
+      </div>
+
+      {panel.kind === 'create' ? (
+        <PanelSection title="Nuevo vehículo">
+          <TextForm
+            fields={VEHICLE_FIELDS}
+            initialValues={EMPTY_VEHICLE_FORM}
+            validate={validateVehicleForm}
+            saving={change.saving}
+            onSubmit={(values) => void create(values)}
+            onCancel={() => open(CLOSED)}
+          />
+        </PanelSection>
+      ) : null}
+
+      {panel.kind === 'edit' ? (
+        <PanelSection key={panel.vehicle.id} title="Editar vehículo">
+          <TextForm
+            fields={VEHICLE_FIELDS}
+            initialValues={vehicleFormValues(panel.vehicle)}
+            validate={validateVehicleForm}
+            saving={change.saving}
+            onSubmit={(values) => void update(panel.vehicle, values)}
+            onCancel={() => open(CLOSED)}
+          />
+        </PanelSection>
+      ) : null}
+
+      <ErrorAlert message={change.error} />
+
+      {list.state === null ? <LoadingScreen /> : null}
+      <ErrorAlert message={list.state?.error} />
+      {vehicles?.length === 0 ? (
+        <p className="text-ink-muted">Este cliente no tiene vehículos registrados.</p>
+      ) : null}
+      {vehicles?.length ? (
+        <DataTable headers={HEADERS}>
+          {vehicles.map((vehicle) => (
+            <tr key={vehicle.id} className={TABLE_ROW}>
+              <td className={TABLE_CELL}>{vehicle.brand}</td>
+              <td className={TABLE_CELL}>{vehicle.model}</td>
+              <td className={TABLE_CELL}>{textOrDash(vehicle.type)}</td>
+              <td className={TABLE_CELL}>{textOrDash(vehicle.color)}</td>
+              <td className={TABLE_CELL}>{textOrDash(vehicle.plates)}</td>
+              <td className={TABLE_CELL}>{textOrDash(vehicle.vin)}</td>
+              <td className={TABLE_CELL}>{textOrDash(vehicle.engine_number)}</td>
+              <td className={TABLE_CELL}>
+                <button
+                  type="button"
+                  aria-label={`Editar ${vehicle.brand} ${vehicle.model}`}
+                  disabled={change.busyId === vehicle.id}
+                  onClick={() => open({ kind: 'edit', vehicle })}
+                  className={BUTTON_SECONDARY}
+                >
+                  Editar
+                </button>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      ) : null}
+    </section>
+  )
+}

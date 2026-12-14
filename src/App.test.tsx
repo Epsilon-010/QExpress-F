@@ -59,6 +59,18 @@ describe('routing', () => {
     expect(window.location.pathname).toBe('/login')
   })
 
+  it.each(['/workers', '/customers', '/customers/5b8f5a3e-7d0c-4c5e-9a55-0d2f3c1b7e10', '/vehicles'])(
+    'sends an anonymous visitor who opens %s to the login page without asking for its data',
+    async (path) => {
+      const { calls } = stubApi(noSession)
+
+      renderApp(path)
+
+      expect(await loginHeading()).toBeInTheDocument()
+      expect(calls.filter((call) => /\/(workers|customers|vehicles)/.test(call.path))).toEqual([])
+    },
+  )
+
   it('sends an authenticated user who opens the login page to the home page', async () => {
     stubApi(sessionOf(staff1))
 
@@ -91,6 +103,13 @@ describe('app layout', () => {
     expect(header.getByText('Administrador')).toBeInTheDocument()
     expect(header.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
     expect(header.getByRole('link', { name: 'Usuarios' })).toHaveAttribute('href', '/users')
+    expect(header.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Inicio',
+      'Clientes',
+      'Vehículos',
+      'Trabajadores',
+      'Usuarios',
+    ])
   })
 
   it('shows the role of a staff user and no users link', async () => {
@@ -102,6 +121,9 @@ describe('app layout', () => {
     expect(header.getByText('Personal')).toBeInTheDocument()
     expect(header.getByRole('link', { name: 'Inicio' })).toBeInTheDocument()
     expect(header.queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument()
+    expect(header.getByRole('link', { name: 'Clientes' })).toHaveAttribute('href', '/customers')
+    expect(header.getByRole('link', { name: 'Vehículos' })).toHaveAttribute('href', '/vehicles')
+    expect(header.getByRole('link', { name: 'Trabajadores' })).toHaveAttribute('href', '/workers')
   })
 
   it('logs out on the server and returns to the login page', async () => {
@@ -140,11 +162,76 @@ describe('app layout', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
   })
 
-  it('ends the local session even when the logout request fails', async () => {
+  it.each([
+    ['the server cannot be reached', () => new TypeError('Failed to fetch')],
+    ['the server fails', () => problem(500, 'Internal Server Error')],
+  ])('keeps the session and says the logout failed when %s', async (_case, reply) => {
+    stubApi({ ...noSession, ...sessionOf(staff1), 'POST /api/v1/auth/logout': reply })
+
+    const { user } = renderApp('/')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudo cerrar la sesión. Intenta de nuevo.',
+    )
+    expect(screen.getByText('Te damos la bienvenida, Staff 1.')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/')
+  })
+
+  it('stays on the open page when the logout fails', async () => {
     stubApi({
       ...noSession,
       ...sessionOf(staff1),
-      'POST /api/v1/auth/logout': () => new TypeError('Failed to fetch'),
+      'GET /api/v1/workers': () => json(200, []),
+      'POST /api/v1/auth/logout': () => problem(500, 'Internal Server Error'),
+    })
+
+    const { user } = renderApp('/workers')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cerrar la sesión.')
+    expect(window.location.pathname).toBe('/workers')
+  })
+
+  it('sends one logout request when the button is clicked twice', async () => {
+    let answer: (response: Response) => void = () => {}
+    const { callsTo } = stubApi({
+      ...noSession,
+      ...sessionOf(staff1),
+      'POST /api/v1/auth/logout': () => new Promise<Response>((resolve) => (answer = resolve)),
+    })
+
+    const { user } = renderApp('/')
+    const button = await screen.findByRole('button', { name: 'Cerrar sesión' })
+    await user.click(button)
+    await user.click(button)
+    answer(noContent())
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(callsTo('POST /api/v1/auth/logout')).toHaveLength(1)
+  })
+
+  it('clears the logout error when the next attempt works', async () => {
+    stubApi({
+      ...noSession,
+      ...sessionOf(staff1),
+      'POST /api/v1/auth/logout': inOrder(() => new TypeError('Failed to fetch'), noContent),
+    })
+
+    const { user } = renderApp('/')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await screen.findByRole('alert')
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(screen.queryByText('No se pudo cerrar la sesión. Intenta de nuevo.')).not.toBeInTheDocument()
+  })
+
+  it('ends the local session when the server answers that there was no session left', async () => {
+    stubApi({
+      ...noSession,
+      ...sessionOf(staff1),
+      'POST /api/v1/auth/logout': () => problem(401, 'Not authenticated'),
     })
 
     const { user } = renderApp('/')

@@ -17,15 +17,24 @@ npm run dev        # http://127.0.0.1:5183, proxies /api to the backend on port 
 
 ## Screens
 
-| Route    | Who can open it | What it is                                        |
-| -------- | --------------- | ------------------------------------------------- |
-| `/login` | anyone          | Email and password login, with the server status  |
-| `/`      | admin, staff    | Home page inside the app layout                   |
-| `/users` | admin           | List, create, edit and delete users of the system |
+| Route            | Who can open it | What it is                                                              |
+| ---------------- | --------------- | ----------------------------------------------------------------------- |
+| `/login`         | anyone          | Email and password login, with the server status                        |
+| `/`              | admin, staff    | Home page inside the app layout                                         |
+| `/customers`     | admin, staff    | Search, page through, create and edit customers                         |
+| `/customers/:id` | admin, staff    | Data of one customer and its vehicles; create and edit a vehicle        |
+| `/vehicles`      | admin, staff    | Search and page through every vehicle, with a link to its owner         |
+| `/workers`       | admin, staff    | List (active, inactive or all), create, edit, deactivate and reactivate |
+| `/users`         | admin           | List, create, edit and delete users of the system                       |
 
 An anonymous visitor is sent to `/login` and returned to the page they were opening. A `staff` user who opens
 `/users` sees a "no permission" page. The screens only decide what is offered: the backend enforces every
 permission.
+
+Lists read through `useLoaded` and screens send changes through `useChange` (both in `src/shared/api/`), which
+turn an RFC 9457 answer into the Spanish message of `problemMessage`. Forms made only of text fields use
+`TextForm` with a rules file per feature (`*FormRules.ts`): an edit sends only the fields that changed, and an
+emptied optional field is sent as `""` so the backend clears it.
 
 ## Session
 
@@ -33,6 +42,9 @@ The session lives in httpOnly cookies, so the app never reads a token. `src/shar
 HTTP client: after a 401 it calls `POST /api/v1/auth/refresh` once (one shared call for every request that failed
 at the same time, because a refresh token works exactly once) and repeats the request. When the refresh is
 rejected, the session provider in `src/features/auth/` returns the app to the login page.
+
+Logging out ends the session on the screen only when the server confirms it (or answers 401: there was no
+session left). Any other failure keeps the user signed in and shows an error, because the cookies are still valid.
 
 ## Tests
 

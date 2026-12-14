@@ -11,6 +11,11 @@ const KNOWN: [detail: string, message: string][] = [
   ],
   ['You do not have permission to do this', 'No tienes permiso para hacer esto'],
   ['User not found', 'Usuario no encontrado'],
+  ['You cannot delete your own account', 'No puedes eliminar tu propia cuenta'],
+  ['Worker not found', 'Trabajador no encontrado'],
+  ['Customer not found', 'Cliente no encontrado'],
+  ['Vehicle not found', 'Vehículo no encontrado'],
+  ['That serial number is already registered', 'Ese número de serie ya está registrado'],
 ]
 
 const problemWith = (detail: unknown) => ({ type: 'about:blank', title: 'Error', status: 409, detail })
