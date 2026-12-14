@@ -1,74 +1,194 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import App from './App.tsx'
+import { screen, within } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { inOrder, json, noContent, problem, stubApi } from './test/fakeApi.ts'
+import { admin1, staff1 } from './test/fixtures.ts'
+import { renderApp } from './test/renderApp.tsx'
+import { noSession, sessionOf } from './test/sessions.ts'
 
-function respondWith(response: Response | Error) {
-  const fetchMock = vi.fn<typeof fetch>(() =>
-    response instanceof Error ? Promise.reject(response) : Promise.resolve(response),
-  )
-  vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
-}
+const loginHeading = () => screen.findByRole('heading', { name: 'Iniciar sesión' })
 
-function requestedPath(fetchMock: ReturnType<typeof respondWith>): string {
-  const request = fetchMock.mock.calls[0]?.[0]
-  if (!(request instanceof Request)) throw new Error('fetch was not called with a Request')
-  return new URL(request.url).pathname
-}
+describe('session at startup', () => {
+  it('says it is loading until the session check answers', () => {
+    stubApi({ 'GET /api/v1/auth/me': () => new Promise<Response>(() => {}) })
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    renderApp('/')
 
-describe('App', () => {
-  it('shows the product name', () => {
-    respondWith(json(200, { status: 'ok' }))
-
-    render(<App />)
-
-    expect(screen.getByRole('heading', { level: 1, name: 'QExpress' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando…')
   })
 
-  it('asks the health endpoint and reports the connection', async () => {
-    const fetchMock = respondWith(json(200, { status: 'ok' }))
+  it('checks the session and shows the home page with the name of the user', async () => {
+    const { calls } = stubApi(sessionOf(staff1))
 
-    render(<App />)
+    renderApp('/')
 
-    expect(await screen.findByText('Servidor conectado')).toBeInTheDocument()
-    expect(requestedPath(fetchMock)).toBe('/api/v1/health')
+    expect(await screen.findByText('Te damos la bienvenida, Staff 1.')).toBeInTheDocument()
+    expect(calls).toEqual([{ method: 'GET', path: '/api/v1/auth/me', body: undefined }])
   })
 
-  it('reports when the server answers with an error', async () => {
-    respondWith(json(503, { type: 'about:blank', title: 'Service Unavailable', status: 503, detail: 'down' }))
+  it('restores the session through a refresh when the access cookie expired', async () => {
+    const { callsTo } = stubApi({
+      'GET /api/v1/auth/me': inOrder(
+        () => problem(401, 'Not authenticated'),
+        () => json(200, admin1),
+      ),
+      'POST /api/v1/auth/refresh': () => json(200, admin1),
+    })
 
-    render(<App />)
+    renderApp('/')
 
-    expect(await screen.findByText('Servidor sin conexión')).toBeInTheDocument()
+    expect(await screen.findByText('Te damos la bienvenida, Admin 1.')).toBeInTheDocument()
+    expect(callsTo('POST /api/v1/auth/refresh')).toHaveLength(1)
   })
 
-  it('treats a success answer with an unexpected body as no connection', async () => {
-    respondWith(json(200, { status: 'starting' }))
+  it('treats an unreachable server as no session', async () => {
+    stubApi({ 'GET /api/v1/auth/me': () => new TypeError('Failed to fetch') })
 
-    render(<App />)
+    renderApp('/')
 
-    expect(await screen.findByText('Servidor sin conexión')).toBeInTheDocument()
+    expect(await loginHeading()).toBeInTheDocument()
+  })
+})
+
+describe('routing', () => {
+  it('sends an anonymous visitor to the login page', async () => {
+    stubApi(noSession)
+
+    renderApp('/')
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
   })
 
-  it('reports when the server cannot be reached', async () => {
-    respondWith(new TypeError('Failed to fetch'))
+  it('sends an authenticated user who opens the login page to the home page', async () => {
+    stubApi(sessionOf(staff1))
 
-    render(<App />)
+    renderApp('/login')
 
-    expect(await screen.findByText('Servidor sin conexión')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/')
   })
 
-  it('says it is checking before the answer arrives', () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>(() => new Promise(() => {})),
-    )
+  it('shows a not-found page for an unknown route', async () => {
+    stubApi(sessionOf(staff1))
 
-    render(<App />)
+    const { user } = renderApp('/nowhere')
 
-    expect(screen.getByText('Comprobando servidor…')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Volver al inicio' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+  })
+})
+
+describe('app layout', () => {
+  it('shows the product, the user and the role of an admin, with the users link', async () => {
+    stubApi(sessionOf(admin1))
+
+    renderApp('/')
+
+    const header = within(await screen.findByRole('banner'))
+    expect(header.getByText('QExpress')).toBeInTheDocument()
+    expect(header.getByText('Admin 1')).toBeInTheDocument()
+    expect(header.getByText('Administrador')).toBeInTheDocument()
+    expect(header.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')
+    expect(header.getByRole('link', { name: 'Usuarios' })).toHaveAttribute('href', '/users')
+  })
+
+  it('shows the role of a staff user and no users link', async () => {
+    stubApi(sessionOf(staff1))
+
+    renderApp('/')
+
+    const header = within(await screen.findByRole('banner'))
+    expect(header.getByText('Personal')).toBeInTheDocument()
+    expect(header.getByRole('link', { name: 'Inicio' })).toBeInTheDocument()
+    expect(header.queryByRole('link', { name: 'Usuarios' })).not.toBeInTheDocument()
+  })
+
+  it('logs out on the server and returns to the login page', async () => {
+    const { callsTo } = stubApi({
+      ...noSession,
+      ...sessionOf(admin1),
+      'POST /api/v1/auth/logout': noContent,
+    })
+
+    const { user } = renderApp('/')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
+    expect(callsTo('POST /api/v1/auth/logout')).toEqual([
+      { method: 'POST', path: '/api/v1/auth/logout', body: undefined },
+    ])
+  })
+
+  it('does not send the next user back to the page where the previous one logged out', async () => {
+    stubApi({
+      ...noSession,
+      ...sessionOf(admin1),
+      'GET /api/v1/users': () => json(200, [admin1]),
+      'POST /api/v1/auth/logout': noContent,
+      'POST /api/v1/auth/login': () => json(200, staff1),
+    })
+
+    const { user } = renderApp('/users')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await loginHeading()
+    await user.type(screen.getByLabelText('Correo'), 'staff1@example.com')
+    await user.type(screen.getByLabelText('Contraseña'), 'password-123')
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+  })
+
+  it('ends the local session even when the logout request fails', async () => {
+    stubApi({
+      ...noSession,
+      ...sessionOf(staff1),
+      'POST /api/v1/auth/logout': () => new TypeError('Failed to fetch'),
+    })
+
+    const { user } = renderApp('/')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    expect(await loginHeading()).toBeInTheDocument()
+  })
+})
+
+describe('permissions', () => {
+  it('shows a no-permission page to a staff user who opens the users screen', async () => {
+    const { callsTo } = stubApi(sessionOf(staff1))
+
+    const { user } = renderApp('/users')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sin permiso' })).toBeInTheDocument()
+    expect(screen.getByText('No tienes permiso para ver esta página.')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/users')
+    expect(callsTo('GET /api/v1/users')).toHaveLength(0)
+    await user.click(screen.getByRole('link', { name: 'Volver al inicio' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+  })
+
+  it('lets an admin open the users screen from the navigation', async () => {
+    stubApi({ ...sessionOf(admin1), 'GET /api/v1/users': () => json(200, [admin1]) })
+
+    const { user } = renderApp('/')
+    await user.click(await screen.findByRole('link', { name: 'Usuarios' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Usuarios' })).toBeInTheDocument()
+  })
+})
+
+describe('session expiry', () => {
+  it('returns to the login page when a request fails and the refresh is rejected', async () => {
+    stubApi({
+      ...noSession,
+      ...sessionOf(admin1),
+      'GET /api/v1/users': () => problem(401, 'Not authenticated'),
+    })
+
+    renderApp('/users')
+
+    expect(await loginHeading()).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/login')
   })
 })
