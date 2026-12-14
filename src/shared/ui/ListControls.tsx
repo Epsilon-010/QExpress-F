@@ -1,0 +1,59 @@
+import { type FormEvent, useState } from 'react'
+import { PAGE_SIZE } from './listQuery.ts'
+import { BUTTON_SECONDARY } from './styles.ts'
+import { TextField } from './TextField.tsx'
+
+/** A search field with its button; searching starts when the form is sent, with the text trimmed. */
+export function SearchBox({ label, onSearch }: { label: string; onSearch: (text: string) => void }) {
+  const [text, setText] = useState('')
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    onSearch(text.trim())
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+      <TextField label={label} type="text" value={text} onChange={setText} autoComplete="off" />
+      <button type="submit" className={BUTTON_SECONDARY}>
+        Buscar
+      </button>
+    </form>
+  )
+}
+
+interface PagerProps {
+  offset: number
+  /** Rows on screen. */
+  shown: number
+  /** Every match, on all pages. */
+  total: number
+  onChange: (offset: number) => void
+}
+
+/** Says which rows of the total are on screen and moves one page back or forward. */
+export function Pager({ offset, shown, total, onChange }: PagerProps) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <p className="text-sm text-ink-muted">
+        {shown === 0 ? 'Sin resultados' : `Mostrando ${offset + 1}–${offset + shown} de ${total}`}
+      </p>
+      <button
+        type="button"
+        disabled={offset === 0}
+        onClick={() => onChange(Math.max(0, offset - PAGE_SIZE))}
+        className={BUTTON_SECONDARY}
+      >
+        Anterior
+      </button>
+      <button
+        type="button"
+        disabled={offset + PAGE_SIZE >= total}
+        onClick={() => onChange(offset + PAGE_SIZE)}
+        className={BUTTON_SECONDARY}
+      >
+        Siguiente
+      </button>
+    </div>
+  )
+}

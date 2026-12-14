@@ -7,7 +7,10 @@ export type SessionState =
 
 export type Session = SessionState & {
   login: (email: string, password: string) => Promise<LoginOutcome>
-  logout: () => Promise<void>
+  /** Resolves to whether the session ended; false means the server could not close it. */
+  logout: () => Promise<boolean>
+  /** Replaces the data of the signed-in user after it was edited. */
+  updateUser: (user: User) => void
 }
 
 export const SessionContext = createContext<Session | null>(null)

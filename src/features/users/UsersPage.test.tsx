@@ -299,6 +299,54 @@ describe('edit user', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
   })
 
+  it('shows the new name in the header after an admin edits their own name', async () => {
+    const adminPath = `/api/v1/users/${admin1.id}`
+    const renamed: User = { ...admin1, name: 'Admin 9' }
+    const { user } = await openUsers({
+      'GET /api/v1/users': inOrder(listOf(admin1, staff1), listOf(renamed, staff1)),
+      [`PATCH ${adminPath}`]: () => json(200, renamed),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Editar Admin 1' }))
+    await user.clear(screen.getByLabelText('Nombre'))
+    await user.type(screen.getByLabelText('Nombre'), 'Admin 9')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await within(screen.getByRole('banner')).findByText('Admin 9')).toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).queryByText('Admin 1')).not.toBeInTheDocument()
+  })
+
+  it('keeps the name in the header when an admin edits another user', async () => {
+    const renamed: User = { ...staff1, name: 'Staff 9' }
+    const { user } = await openUsers({
+      'GET /api/v1/users': inOrder(listOf(admin1, staff1), listOf(admin1, renamed)),
+      [`PATCH ${STAFF_PATH}`]: () => json(200, renamed),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Editar Staff 1' }))
+    await user.clear(screen.getByLabelText('Nombre'))
+    await user.type(screen.getByLabelText('Nombre'), 'Staff 9')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await screen.findByRole('row', { name: /Staff 9/ })
+    expect(within(screen.getByRole('banner')).getByText('Admin 1')).toBeInTheDocument()
+  })
+
+  it('disables the actions of the row being saved and leaves the other rows usable', async () => {
+    const { user } = await openUsers({ [`PATCH ${STAFF_PATH}`]: () => new Promise<Response>(() => {}) })
+
+    await user.click(screen.getByRole('button', { name: 'Editar Staff 1' }))
+    expect(screen.getByRole('button', { name: 'Eliminar Staff 1' })).toBeEnabled()
+    await user.click(screen.getByLabelText('Activo'))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await screen.findByRole('button', { name: 'Guardando…' })
+    expect(screen.getByRole('button', { name: 'Editar Staff 1' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Eliminar Staff 1' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Editar Admin 1' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Eliminar Admin 1' })).toBeEnabled()
+  })
+
   it('switches to another user with that user values', async () => {
     const { user } = await openUsers({})
 
@@ -368,6 +416,35 @@ describe('delete user', () => {
     await user.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Usuario no encontrado')
+  })
+
+  it('explains that an admin cannot delete their own account', async () => {
+    const adminPath = `/api/v1/users/${admin1.id}`
+    const { user } = await openUsers({
+      [`DELETE ${adminPath}`]: () => problem(409, 'You cannot delete your own account'),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Eliminar Admin 1' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No puedes eliminar tu propia cuenta')
+  })
+
+  it('disables the actions of the row being deleted and enables them again after a failure', async () => {
+    let answer: (response: Response) => void = () => {}
+    const { user } = await openUsers({
+      [`DELETE ${STAFF_PATH}`]: () => new Promise<Response>((resolve) => (answer = resolve)),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Eliminar Staff 1' }))
+    await user.click(screen.getByRole('button', { name: 'Sí, eliminar' }))
+
+    expect(screen.getByRole('button', { name: 'Eliminar Staff 1' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Editar Staff 1' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Eliminar Admin 1' })).toBeEnabled()
+    answer(problem(404, 'User not found'))
+    await screen.findByRole('alert')
+    expect(screen.getByRole('button', { name: 'Eliminar Staff 1' })).toBeEnabled()
   })
 
   it('explains that the last admin cannot be deleted', async () => {

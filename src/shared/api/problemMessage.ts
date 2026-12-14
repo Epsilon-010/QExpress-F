@@ -10,6 +10,11 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
   ],
   ['You do not have permission to do this', 'No tienes permiso para hacer esto'],
   ['User not found', 'Usuario no encontrado'],
+  ['You cannot delete your own account', 'No puedes eliminar tu propia cuenta'],
+  ['Worker not found', 'Trabajador no encontrado'],
+  ['Customer not found', 'Cliente no encontrado'],
+  ['Vehicle not found', 'Vehículo no encontrado'],
+  ['That serial number is already registered', 'Ese número de serie ya está registrado'],
 ])
 
 /** The message for an RFC 9457 problem answer; anything else gets the generic message. */

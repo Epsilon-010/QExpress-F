@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, onSessionEnded } from '../../shared/api/client.ts'
+import type { User } from '../../shared/api/types.ts'
 import { type LoginOutcome, loginFailure } from './loginOutcome.ts'
 import { type Session, SessionContext, type SessionState } from './sessionContext.ts'
 
@@ -35,16 +36,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (): Promise<boolean> => {
     try {
-      await api.POST('/api/v1/auth/logout')
+      const { response } = await api.POST('/api/v1/auth/logout')
+      // A 401 means the server holds no session for this browser, so there is nothing left to close.
+      // Any other failure leaves the cookies valid: the screen must not pretend the session ended.
+      if (!response.ok && response.status !== 401) return false
     } catch {
-      // The screen leaves the session even when the server cannot be reached.
+      return false
     }
     setState(ANONYMOUS)
+    return true
   }, [])
 
-  const session = useMemo<Session>(() => ({ ...state, login, logout }), [state, login, logout])
+  const updateUser = useCallback((user: User) => {
+    setState((current) => (current.status === 'authenticated' ? { status: 'authenticated', user } : current))
+  }, [])
+
+  const session = useMemo<Session>(
+    () => ({ ...state, login, logout, updateUser }),
+    [state, login, logout, updateUser],
+  )
 
   return <SessionContext value={session}>{children}</SessionContext>
 }

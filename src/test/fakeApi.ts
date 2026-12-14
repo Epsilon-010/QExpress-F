@@ -34,12 +34,16 @@ export function inOrder(...replies: [Reply, ...Reply[]]): Reply {
   }
 }
 
+const routeOf = (call: RecordedCall | undefined) => (call ? `${call.method} ${call.path}` : '')
+
 /**
  * Replaces global `fetch` with a router over the given replies and records every request.
  * A request with no route rejects, like a network failure, and still appears in `calls`.
  */
 export function stubApi(routes: Routes) {
   const calls: RecordedCall[] = []
+  // Query strings are kept apart from `calls`, so a call still reads as method, path and body.
+  const queries: Record<string, string>[] = []
 
   const fetchMock = vi.fn<typeof fetch>(async (input) => {
     if (!(input instanceof Request)) throw new Error('fetch was not called with a Request')
@@ -50,6 +54,7 @@ export function stubApi(routes: Routes) {
       body: text === '' ? undefined : (JSON.parse(text) as unknown),
     }
     calls.push(call)
+    queries.push(Object.fromEntries(new URL(input.url).searchParams))
     const reply = routes[`${call.method} ${call.path}`]
     if (!reply) throw new Error(`Unexpected request: ${call.method} ${call.path}`)
     const result = await reply(call)
@@ -61,5 +66,7 @@ export function stubApi(routes: Routes) {
   return {
     calls,
     callsTo: (route: string) => calls.filter((call) => `${call.method} ${call.path}` === route),
+    /** The query parameters of every request to `route`, in the order they were sent. */
+    queriesTo: (route: string) => queries.filter((_, index) => routeOf(calls[index]) === route),
   }
 }
