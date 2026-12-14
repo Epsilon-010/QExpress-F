@@ -59,6 +59,18 @@ describe('routing', () => {
     expect(window.location.pathname).toBe('/login')
   })
 
+  it.each(['/workers', '/customers', '/customers/5b8f5a3e-7d0c-4c5e-9a55-0d2f3c1b7e10', '/vehicles'])(
+    'sends an anonymous visitor who opens %s to the login page without asking for its data',
+    async (path) => {
+      const { calls } = stubApi(noSession)
+
+      renderApp(path)
+
+      expect(await loginHeading()).toBeInTheDocument()
+      expect(calls.filter((call) => /\/(workers|customers|vehicles)/.test(call.path))).toEqual([])
+    },
+  )
+
   it('sends an authenticated user who opens the login page to the home page', async () => {
     stubApi(sessionOf(staff1))
 
