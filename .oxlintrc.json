@@ -16,6 +16,7 @@
     "typescript/no-misused-promises": "error",
     "typescript/switch-exhaustiveness-check": "error",
     "no-console": "error",
+    "vitest/no-standalone-expect": ["error", { "additionalTestBlockFunctions": ["test.prop"] }],
     "import/no-unassigned-import": "off"
   },
   "overrides": [{ "files": ["scripts/**"], "rules": { "no-console": "off" } }],

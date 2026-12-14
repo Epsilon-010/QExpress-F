@@ -2,6 +2,5 @@
   "$schema": "https://unpkg.com/knip@latest/schema.json",
   "entry": ["src/main.tsx", "scripts/*.mjs"],
   "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.mjs"],
-  "ignore": ["src/shared/api/schema.d.ts"],
-  "ignoreDependencies": ["react-router", "@fast-check/vitest", "@testing-library/user-event"]
+  "ignore": ["src/shared/api/schema.d.ts"]
 }
