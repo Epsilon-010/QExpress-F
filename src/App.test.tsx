@@ -45,6 +45,14 @@ describe('App', () => {
     expect(await screen.findByText('Servidor sin conexión')).toBeInTheDocument()
   })
 
+  it('treats a success answer with an unexpected body as no connection', async () => {
+    respondWith(json(200, { status: 'starting' }))
+
+    render(<App />)
+
+    expect(await screen.findByText('Servidor sin conexión')).toBeInTheDocument()
+  })
+
   it('reports when the server cannot be reached', async () => {
     respondWith(new TypeError('Failed to fetch'))
 
