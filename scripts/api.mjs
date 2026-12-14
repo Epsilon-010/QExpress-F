@@ -1,7 +1,7 @@
 // Shared API types.
 //   npm run api        copy ../QBackend/openapi.json and regenerate src/shared/api/schema.d.ts
 //   npm run api:check  fail when the committed types do not match openapi/openapi.json (what CI runs)
-import { execFileSync } from 'node:child_process'
+import { execSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,8 +14,9 @@ const GENERATOR = ['-y', '-p', 'typescript@5.9.3', '-p', 'openapi-typescript@7.1
 
 // npx is a .cmd on Windows, so it needs a shell; every argument is quoted because temp paths may contain spaces.
 function generate(output) {
-  const command = ['npx', ...GENERATOR, SCHEMA, '-o', output].map((part) => JSON.stringify(part)).join(' ')
-  execFileSync(command, { stdio: 'inherit', shell: true })
+  const args = [...GENERATOR, SCHEMA, '-o', output].map((part) => JSON.stringify(part))
+  const command = `npx ${args.join(' ')}`
+  execSync(command, { stdio: 'inherit' })
 }
 
 const normalized = (path) => readFileSync(path, 'utf8').replaceAll('\r\n', '\n')
