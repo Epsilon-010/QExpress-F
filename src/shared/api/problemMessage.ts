@@ -1,0 +1,21 @@
+export const GENERIC_ERROR_MESSAGE = 'Ocurrió un error. Intenta de nuevo.'
+
+/** Backend `detail` texts the user can act on, with the message shown for each. */
+const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
+  ['That email is already in use', 'Ese correo ya está en uso'],
+  ['There must be at least one active admin', 'Debe existir al menos un administrador activo'],
+  [
+    'This user has recorded activity; deactivate it instead',
+    'Este usuario tiene actividad registrada; desactívalo en su lugar',
+  ],
+  ['You do not have permission to do this', 'No tienes permiso para hacer esto'],
+  ['User not found', 'Usuario no encontrado'],
+])
+
+/** The message for an RFC 9457 problem answer; anything else gets the generic message. */
+export function problemMessage(error: unknown): string {
+  if (typeof error !== 'object' || error === null || !('detail' in error)) return GENERIC_ERROR_MESSAGE
+  const { detail } = error
+  if (typeof detail !== 'string') return GENERIC_ERROR_MESSAGE
+  return KNOWN_DETAILS.get(detail) ?? GENERIC_ERROR_MESSAGE
+}
