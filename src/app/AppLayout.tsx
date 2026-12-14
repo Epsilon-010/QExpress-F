@@ -1,37 +1,55 @@
+import { useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router'
 import { roleLabel } from '../features/auth/roleLabels.ts'
 import type { User } from '../shared/api/types.ts'
+import { ErrorAlert } from '../shared/ui/DataTable.tsx'
 import { BUTTON_SECONDARY, LINK } from '../shared/ui/styles.ts'
 
 interface AppLayoutProps {
   user: User
-  onLogout: () => Promise<void>
+  /** Resolves to whether the session ended. */
+  onLogout: () => Promise<boolean>
 }
+
+const LOGOUT_ERROR_MESSAGE = 'No se pudo cerrar la sesión. Intenta de nuevo.'
+
+/** The screens every signed-in user can open, in the order of the navigation. */
+const SCREENS: readonly { path: string; label: string }[] = [
+  { path: '/', label: 'Inicio' },
+  { path: '/customers', label: 'Clientes' },
+  { path: '/vehicles', label: 'Vehículos' },
+  { path: '/workers', label: 'Trabajadores' },
+]
 
 export function AppLayout({ user, onLogout }: AppLayoutProps) {
   const navigate = useNavigate()
+  const [logoutFailed, setLogoutFailed] = useState(false)
 
   async function logout() {
+    setLogoutFailed(false)
     // Leave the current page first, so the next person to log in starts at the home page.
     await navigate('/', { replace: true })
-    await onLogout()
+    setLogoutFailed(!(await onLogout()))
   }
 
   return (
     <div className="min-h-screen">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3">
         <p className="text-lg font-semibold tracking-tight">QExpress</p>
-        <nav aria-label="Principal" className="flex gap-4">
-          <Link to="/" className={LINK}>
-            Inicio
-          </Link>
+        <nav aria-label="Principal" className="flex flex-wrap gap-4">
+          {SCREENS.map((screen) => (
+            <Link key={screen.path} to={screen.path} className={LINK}>
+              {screen.label}
+            </Link>
+          ))}
           {user.role === 'admin' ? (
             <Link to="/users" className={LINK}>
               Usuarios
             </Link>
           ) : null}
         </nav>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-3">
+          <ErrorAlert message={logoutFailed ? LOGOUT_ERROR_MESSAGE : null} />
           <p className="text-sm">
             <span className="font-medium">{user.name}</span>{' '}
             <span className="text-ink-muted">{roleLabel(user.role)}</span>
