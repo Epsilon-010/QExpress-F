@@ -1,0 +1,49 @@
+import { Link, useParams } from 'react-router'
+import { api } from '../../shared/api/client.ts'
+import type { Customer } from '../../shared/api/types.ts'
+import { useLoaded } from '../../shared/api/useLoaded.ts'
+import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
+import { textOrDash } from '../../shared/ui/fieldRules.ts'
+import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { CustomerVehicles } from '../vehicles/CustomerVehicles.tsx'
+
+const customerData = (customer: Customer): readonly [label: string, value: string][] => [
+  ['Teléfono', customer.phone],
+  ['Dirección', textOrDash(customer.address)],
+  ['Código postal', textOrDash(customer.postal_code)],
+  ['RFC', textOrDash(customer.rfc)],
+]
+
+/** The data of one customer and, below it, the vehicles that belong to it. */
+export function CustomerDetailPage() {
+  const { customerId = '' } = useParams()
+  const { state } = useLoaded(customerId, () =>
+    api.GET('/api/v1/customers/{customer_id}', { params: { path: { customer_id: customerId } } }),
+  )
+
+  if (state === null) return <LoadingScreen />
+
+  return (
+    <section className="flex flex-col gap-6">
+      <Link to="/customers" className={`${LINK} self-start`}>
+        Volver a clientes
+      </Link>
+      <ErrorAlert message={state.error} />
+      {state.data ? (
+        <>
+          <h1 className={PAGE_TITLE}>{state.data.name}</h1>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded border border-line bg-surface p-6 text-sm">
+            {customerData(state.data).map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className="font-medium text-ink-muted">{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <CustomerVehicles key={state.data.id} customerId={state.data.id} />
+        </>
+      ) : null}
+    </section>
+  )
+}
