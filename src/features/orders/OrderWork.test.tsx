@@ -114,6 +114,7 @@ describe('requested work of an order', () => {
 
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'Estado de la orden',
+      'Enlace del cliente',
       'Inventario del vehículo',
       'Daños del vehículo',
       'Trabajo solicitado',

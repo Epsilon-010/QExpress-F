@@ -73,6 +73,7 @@ const ENTITIES: Readonly<Record<string, { label: string; fields: Fields }>> = {
       notify_phone: { label: 'Teléfono para avisar' },
       payment_method: { label: 'Forma de pago', read: oneOf(PAYMENT_METHODS) },
       notes: { label: 'Notas' },
+      tracking_token_created_at: { label: 'Enlace del cliente generado', read: asMoment },
     },
   },
   // Its fields are concepts of the catalog, named by `inventoryField`.

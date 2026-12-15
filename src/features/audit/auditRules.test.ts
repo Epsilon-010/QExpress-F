@@ -55,6 +55,12 @@ describe('the changes of an audit entry', () => {
     ['service_order', 'payment_method', 'card', 'Forma de pago: Tarjeta'],
     ['service_order', 'folio_number', 12, 'Folio: G-12'],
     ['service_order', 'received_at', MOMENT, `Ingreso: ${formatMoment(MOMENT)}`],
+    [
+      'service_order',
+      'tracking_token_created_at',
+      MOMENT,
+      `Enlace del cliente generado: ${formatMoment(MOMENT)}`,
+    ],
     ['service_order', 'odometer_km', 0, 'Kilometraje: 0'],
     ['order_work_item', 'status', 'in_progress', 'Estado: En proceso'],
     ['order_work_item', 'kind', 'outsourced', 'Tipo: Otro taller'],

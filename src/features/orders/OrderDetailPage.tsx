@@ -18,6 +18,7 @@ import { OrderPayments } from './OrderPayments.tsx'
 import { OrderStatusPanel } from './OrderStatus.tsx'
 import { OrderWork } from './OrderWork.tsx'
 import { folioLabel, formatMoment, paymentMethodLabel, statusLabel } from './orderLabels.ts'
+import { OrderTrackingLink } from './OrderTrackingLink.tsx'
 import { isClosed } from './orderStatusRules.ts'
 import {
   RECEPTION_FIELDS,
@@ -56,7 +57,7 @@ const orderData = (order: Order): readonly [label: string, value: ReactNode][] =
 ]
 
 /**
- * One service order: its status, its reception data, the inventory and the damage of the vehicle,
+ * One service order: its status, the link of the customer, its reception data, the inventory and the damage of the vehicle,
  * the requested work, the notice to the customer, the payments and the steps it went through.
  */
 export function OrderDetailPage() {
@@ -138,6 +139,8 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
       <ErrorAlert message={change.error} />
 
       <OrderStatusPanel orderId={order.id} status={order.status} onChanged={onChanged} />
+
+      <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
 
       <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded border border-line bg-surface p-6 text-sm">
         {orderData(order).map(([label, value]) => (
