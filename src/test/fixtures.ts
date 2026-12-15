@@ -5,6 +5,8 @@ import type {
   Notice,
   Order,
   Payment,
+  TrackedOrder,
+  TrackingLink,
   User,
   Vehicle,
   Worker,
@@ -214,5 +216,33 @@ export const order1: Order = {
   storage: { free_until: null, days_charged: 0, fee_cents: 0 },
   payments: [],
   balance: { work_cents: 0, storage_cents: 0, charged_cents: 0, paid_cents: 0, due_cents: 0 },
+  tracking_link: null,
   created_at: '2026-12-14T16:00:05Z',
+}
+
+export const trackingLink1: TrackingLink = {
+  url: 'https://example.com/t/token-1',
+  message: 'Puedes ver el estado de tu vehículo en este enlace: https://example.com/t/token-1',
+  created_at: '2026-12-14T17:00:00Z',
+}
+
+export const trackedOrder1: TrackedOrder = {
+  folio_number: 12,
+  status: 'in_progress',
+  received_at: '2026-12-14T16:00:00Z',
+  promised_at: '2026-12-16T18:00:00Z',
+  delivered_at: null,
+  vehicle: { brand: 'Nissan', model: 'Versa', color: 'Rojo', plates: 'ABC123' },
+  work: [
+    { description: 'Change brake pads', status: 'in_progress' },
+    { description: 'Paint the door', status: 'cancelled' },
+  ],
+  damage: [
+    { view: 'left', x: 0.25, y: 0.5, damage_type: 'dent' },
+    { view: 'rear', x: 0.8, y: 0.1, damage_type: 'scratch' },
+  ],
+  timeline: [
+    { status: 'received', changed_at: '2026-12-14T16:00:00Z' },
+    { status: 'in_progress', changed_at: '2026-12-14T17:30:00Z' },
+  ],
 }
