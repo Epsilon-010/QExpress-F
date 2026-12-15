@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { api } from '../../shared/api/client.ts'
+import type { AuditEntry } from '../../shared/api/types.ts'
+import { useLoaded } from '../../shared/api/useLoaded.ts'
+import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import { Pager } from '../../shared/ui/ListControls.tsx'
+import { PAGE_SIZE } from '../../shared/ui/listQuery.ts'
+import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { SelectField } from '../../shared/ui/SelectField.tsx'
+import { LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { folioLabel, formatMoment } from '../orders/orderLabels.ts'
+import { actionLabel, AUDIT_ACTIONS, changeLines, ENTITY_OPTIONS, entityLabel } from './auditRules.ts'
+
+const HEADERS = ['Fecha', 'Usuario', 'Acción', 'Registro', 'Orden', 'Cambios']
+const ANY = { value: '', label: 'Todos' }
+const ACTION_OPTIONS = [{ value: '', label: 'Todas' }, ...AUDIT_ACTIONS]
+const RECORD_OPTIONS = [ANY, ...ENTITY_OPTIONS]
+const NO_FILTERS = { user: '', action: '', entity: '' }
+
+/** Every change made in the system, newest first. `?order=<id>` keeps only the changes of one order. */
+export function AuditPage() {
+  const [params] = useSearchParams()
+  const orderId = params.get('order') ?? ''
+
+  return (
+    <section className="flex flex-col gap-6">
+      <h1 className={PAGE_TITLE}>Bitácora</h1>
+      {orderId ? (
+        <p className="flex flex-wrap gap-x-3">
+          <span>Solo los cambios de una orden.</span>
+          <Link to="/audit" className={LINK}>
+            Ver toda la bitácora
+          </Link>
+        </p>
+      ) : null}
+      {/* Another order is another list: it starts on its first page and without filters. */}
+      <AuditLog key={orderId} orderId={orderId} />
+    </section>
+  )
+}
+
+function AuditLog({ orderId }: { orderId: string }) {
+  const [filters, setFilters] = useState(NO_FILTERS)
+  const [offset, setOffset] = useState(0)
+  const users = useLoaded('users', () => api.GET('/api/v1/users'))
+  const action = AUDIT_ACTIONS.find((known) => known.value === filters.action)?.value
+  const list = useLoaded(`${offset} ${filters.user} ${filters.action} ${filters.entity}`, () =>
+    api.GET('/api/v1/audit-log', {
+      params: {
+        query: {
+          limit: PAGE_SIZE,
+          offset,
+          ...(orderId ? { order_id: orderId } : {}),
+          ...(filters.user ? { user_id: filters.user } : {}),
+          ...(action ? { action } : {}),
+          ...(filters.entity ? { entity_type: filters.entity } : {}),
+        },
+      },
+    }),
+  )
+  const page = list.state?.data
+  const userOptions = [
+    ANY,
+    ...(users.state?.data ?? []).map((user) => ({ value: user.id, label: user.name })),
+  ]
+
+  function filterBy(change: Partial<typeof NO_FILTERS>) {
+    setFilters({ ...filters, ...change })
+    setOffset(0)
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-end gap-6">
+        <SelectField
+          label="Usuario"
+          value={filters.user}
+          onChange={(user) => filterBy({ user })}
+          options={userOptions}
+        />
+        <SelectField
+          label="Acción"
+          value={filters.action}
+          onChange={(chosen) => filterBy({ action: chosen })}
+          options={ACTION_OPTIONS}
+        />
+        <SelectField
+          label="Registro"
+          value={filters.entity}
+          onChange={(entity) => filterBy({ entity })}
+          options={RECORD_OPTIONS}
+        />
+      </div>
+      <ErrorAlert message={users.state?.error} />
+
+      {list.state === null ? <LoadingScreen /> : null}
+      <ErrorAlert message={list.state?.error} />
+      {page?.items.length === 0 ? <p className="text-ink-muted">No hay cambios para mostrar.</p> : null}
+      {page?.items.length ? (
+        <DataTable headers={HEADERS}>
+          {page.items.map((entry) => (
+            <EntryRow key={entry.id} entry={entry} names={page.names} />
+          ))}
+        </DataTable>
+      ) : null}
+      {page ? (
+        <Pager offset={offset} shown={page.items.length} total={page.total} onChange={setOffset} />
+      ) : null}
+    </>
+  )
+}
+
+function EntryRow({ entry, names }: { entry: AuditEntry; names: Record<string, string> }) {
+  const name = names[entry.entity_id]
+
+  return (
+    <tr className={`${TABLE_ROW} align-top`}>
+      <td className={TABLE_CELL}>{formatMoment(entry.created_at)}</td>
+      <td className={TABLE_CELL}>{entry.user_name}</td>
+      <td className={TABLE_CELL}>{actionLabel(entry.action)}</td>
+      <td className={TABLE_CELL}>
+        {name === undefined ? entityLabel(entry.entity_type) : `${entityLabel(entry.entity_type)}: ${name}`}
+      </td>
+      <td className={TABLE_CELL}>
+        {entry.order_id === null || entry.folio_number === null ? (
+          '—'
+        ) : (
+          <Link to={`/orders/${entry.order_id}`} className={LINK}>
+            {folioLabel(entry.folio_number)}
+          </Link>
+        )}
+      </td>
+      <td className={TABLE_CELL}>
+        <ul>
+          {changeLines(entry, names).map((line) => (
+            <li key={line} className="break-words">
+              {line}
+            </li>
+          ))}
+        </ul>
+      </td>
+    </tr>
+  )
+}

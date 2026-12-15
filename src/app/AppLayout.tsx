@@ -22,6 +22,12 @@ const SCREENS: readonly { path: string; label: string }[] = [
   { path: '/workers', label: 'Trabajadores' },
 ]
 
+/** The screens only an admin can open, after the others. */
+const ADMIN_SCREENS: typeof SCREENS = [
+  { path: '/users', label: 'Usuarios' },
+  { path: '/audit', label: 'Bitácora' },
+]
+
 export function AppLayout({ user, onLogout }: AppLayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
@@ -49,16 +55,11 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3">
         <p className="text-lg font-semibold tracking-tight">QExpress</p>
         <nav aria-label="Principal" className="flex flex-wrap gap-4">
-          {SCREENS.map((screen) => (
+          {(user.role === 'admin' ? [...SCREENS, ...ADMIN_SCREENS] : SCREENS).map((screen) => (
             <Link key={screen.path} to={screen.path} className={LINK}>
               {screen.label}
             </Link>
           ))}
-          {user.role === 'admin' ? (
-            <Link to="/users" className={LINK}>
-              Usuarios
-            </Link>
-          ) : null}
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <ErrorAlert message={logoutFailed ? LOGOUT_ERROR_MESSAGE : null} />

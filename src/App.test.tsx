@@ -110,6 +110,7 @@ describe('app layout', () => {
       'Vehículos',
       'Trabajadores',
       'Usuarios',
+      'Bitácora',
     ])
   })
 

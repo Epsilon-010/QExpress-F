@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { HomePage } from './app/HomePage.tsx'
 import { NotFoundPage } from './app/NotFoundPage.tsx'
 import { RequireSession } from './app/RequireSession.tsx'
+import { AuditPage } from './features/audit/AuditPage.tsx'
 import { CustomerDetailPage } from './features/customers/CustomerDetailPage.tsx'
 import { CustomersPage } from './features/customers/CustomersPage.tsx'
 import { LoginPage } from './features/auth/LoginPage.tsx'
@@ -34,6 +35,14 @@ export default function App() {
               element={
                 <RequireRole allow="admin">
                   <UsersPage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="audit"
+              element={
+                <RequireRole allow="admin">
+                  <AuditPage />
                 </RequireRole>
               }
             />

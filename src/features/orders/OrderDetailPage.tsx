@@ -10,6 +10,7 @@ import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import { BUTTON_SECONDARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
+import { useCurrentUser } from '../auth/useCurrentUser.ts'
 import { OrderDamage } from './OrderDamage.tsx'
 import { OrderInventory } from './OrderInventory.tsx'
 import { OrderNotice } from './OrderNotice.tsx'
@@ -80,6 +81,7 @@ export function OrderDetailPage() {
 function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void }) {
   const [editing, setEditing] = useState(false)
   const change = useChange()
+  const user = useCurrentUser()
   const timelineId = useId()
   const stored = receptionFormValues(order)
   // The backend refuses every change on an order that ended, so the page offers none.
@@ -115,6 +117,11 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
           </button>
         ) : null}
       </div>
+      {user.role === 'admin' ? (
+        <Link to={`/audit?order=${order.id}`} className={`${LINK} self-start`}>
+          Ver bitácora de la orden
+        </Link>
+      ) : null}
 
       {editing ? (
         <PanelSection title="Editar recepción">
