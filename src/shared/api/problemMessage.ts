@@ -25,6 +25,16 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
   ['A cancelled or delivered order cannot be edited', 'Una orden cancelada o entregada no se puede editar'],
   ['Damage mark not found', 'Marca de daño no encontrada'],
   ['This order already has the most damage marks allowed', 'Esta orden ya tiene el máximo de marcas de daño'],
+  ['Work item not found', 'Trabajo no encontrado'],
+  ['That worker is inactive', 'Ese trabajador está inactivo'],
+  ['This order already has the most work items allowed', 'Esta orden ya tiene el máximo de trabajos'],
+  [
+    'A finished or cancelled work item cannot be edited',
+    'Un trabajo terminado o cancelado no se puede editar',
+  ],
+  ['That status change is not allowed', 'Ese cambio de estado no está permitido'],
+  ['A reason is needed to cancel', 'Se necesita un motivo para cancelar'],
+  ['A reason is only for cancelling', 'El motivo solo se usa al cancelar'],
 ])
 
 /** The message for an RFC 9457 problem answer; anything else gets the generic message. */

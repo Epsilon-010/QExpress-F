@@ -75,12 +75,13 @@ const listedMarks = () =>
     )
 
 describe('order damage diagram', () => {
-  it('sits between the inventory and the timeline of the order page', async () => {
+  it('sits between the inventory and the requested work of the order page', async () => {
     await openOrder(marked)
 
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'Inventario del vehículo',
       'Daños del vehículo',
+      'Trabajo solicitado',
       'Seguimiento',
     ])
     expect(screen.getByRole('radio', { name: 'Sí', checked: true })).toBeInTheDocument()
