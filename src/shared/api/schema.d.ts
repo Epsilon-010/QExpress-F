@@ -257,6 +257,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{order_id}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Notification
+         * @description Write down that the customer was told the vehicle is ready. A `finished` order becomes `notified`.
+         */
+        post: operations["record_notification_api_v1_orders__order_id__notifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Payment
+         * @description Receive money for the order. The caller is who received it.
+         */
+        post: operations["add_payment_api_v1_orders__order_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/payments/{payment_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Payment
+         * @description Cancel a payment written down by mistake, with the reason. It stays listed and no longer counts.
+         */
+        post: operations["cancel_payment_api_v1_orders__order_id__payments__payment_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Order Status
+         * @description Move the order in the workshop, deliver it or cancel it with a reason. Each move is a step of its timeline.
+         */
+        post: operations["change_order_status_api_v1_orders__order_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{order_id}/work-items": {
         parameters: {
             query?: never;
@@ -433,6 +513,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * BalanceOut
+         * @description What the order costs and what was paid, in cents.
+         *
+         *     `work_cents` is the total of the work, `charged_cents` adds the storage to it, `paid_cents`
+         *     adds the payments that are not cancelled and `due_cents` is what is left: negative when the
+         *     customer paid more.
+         */
+        BalanceOut: {
+            /** Charged Cents */
+            charged_cents: number;
+            /** Due Cents */
+            due_cents: number;
+            /** Paid Cents */
+            paid_cents: number;
+            /** Storage Cents */
+            storage_cents: number;
+            /** Work Cents */
+            work_cents: number;
+        };
         /**
          * CustomerCreate
          * @description Blank address, postal code or RFC is stored as no value.
@@ -655,6 +755,49 @@ export interface components {
             password: string;
         };
         /**
+         * NotificationChannel
+         * @enum {string}
+         */
+        NotificationChannel: "call" | "message";
+        /**
+         * NotificationCreate
+         * @description A notice to the customer that the vehicle is ready; only a `finished` or `notified` order takes one (409).
+         *
+         *     `phone` is the phone to notify of the order, or the customer's, when missing. `notified_at` is
+         *     now when missing; it cannot be before the reception nor in the future (409). An order holds a
+         *     limited number of notices (409 beyond it).
+         */
+        NotificationCreate: {
+            channel: components["schemas"]["NotificationChannel"];
+            /** Notified At */
+            notified_at?: string | null;
+            /** Phone */
+            phone?: string | null;
+        };
+        /** NotificationOut */
+        NotificationOut: {
+            channel: components["schemas"]["NotificationChannel"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Notified At
+             * Format: date-time
+             */
+            notified_at: string;
+            /**
+             * Notified By
+             * Format: uuid
+             */
+            notified_by: string;
+            /** Notified By Name */
+            notified_by_name: string;
+            /** Phone */
+            phone: string;
+        };
+        /**
          * OrderCreate
          * @description The reception of a vehicle. The advisor is the signed-in user and the folio is assigned by the system.
          *
@@ -677,6 +820,8 @@ export interface components {
             notify_phone?: string | null;
             /** Odometer Km */
             odometer_km?: number | null;
+            /** Payment Method */
+            payment_method?: ("cash" | "card" | "transfer" | "other" | "") | null;
             /** Promised At */
             promised_at?: string | null;
             /** Received At */
@@ -715,7 +860,8 @@ export interface components {
          * OrderOut
          * @description `inventory` follows the order of the catalog; `damage_marks` and `status_history` go oldest first.
          *
-         *     `work_items` go by `position` and `totals` adds them by kind.
+         *     `work_items` go by `position` and `totals` adds them by kind. `notifications` and `payments` go
+         *     oldest first; `storage` and `balance` are computed on every read.
          */
         OrderOut: {
             /**
@@ -725,6 +871,7 @@ export interface components {
             advisor_id: string;
             /** Advisor Name */
             advisor_name: string;
+            balance: components["schemas"]["BalanceOut"];
             /** Color Tag */
             color_tag: string | null;
             /**
@@ -749,10 +896,15 @@ export interface components {
             inventory: components["schemas"]["InventoryItemOut"][];
             /** Notes */
             notes: string | null;
+            /** Notifications */
+            notifications: components["schemas"]["NotificationOut"][];
             /** Notify Phone */
             notify_phone: string | null;
             /** Odometer Km */
             odometer_km: number | null;
+            payment_method: components["schemas"]["PaymentMethod"] | null;
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
             /** Promised At */
             promised_at: string | null;
             /**
@@ -763,6 +915,7 @@ export interface components {
             status: components["schemas"]["OrderStatus"];
             /** Status History */
             status_history: components["schemas"]["StatusChangeOut"][];
+            storage: components["schemas"]["StorageOut"];
             totals: components["schemas"]["OrderTotalsOut"];
             /** Tower */
             tower: string | null;
@@ -786,6 +939,20 @@ export interface components {
          */
         OrderStatus: "received" | "diagnosing" | "awaiting_approval" | "in_progress" | "finished" | "notified" | "delivered" | "cancelled";
         /**
+         * OrderStatusChange
+         * @description Among `received`, `diagnosing`, `awaiting_approval`, `in_progress` and `finished` an order
+         *     moves to any other of them, forward or back. `delivered` is reached only from `finished` or
+         *     `notified`, and `notified` only by recording a notice, never here. An order that is not
+         *     delivered is cancelled with a `note`, which is the reason. `delivered` and `cancelled` are final.
+         *
+         *     Any move may carry a `note`. A move that is not allowed and a cancellation without note are a 409.
+         */
+        OrderStatusChange: {
+            /** Note */
+            note?: string | null;
+            status: components["schemas"]["OrderStatus"];
+        };
+        /**
          * OrderTotalsOut
          * @description The three totals of the paper form, in cents: parts (Ref.), labor (M.O.) and other workshops (T.O.T.).
          *
@@ -805,7 +972,8 @@ export interface components {
          * OrderUpdate
          * @description Send only the fields to change; a missing or null field is left as it is.
          *
-         *     An empty string clears the fuel level, the tower, the color tag, the phone to notify or the notes.
+         *     An empty string clears the fuel level, the tower, the color tag, the phone to notify, the notes
+         *     or the payment method.
          *     The promised date and the odometer can be changed but not cleared; a promised date before the
          *     reception is a 409.
          */
@@ -820,10 +988,69 @@ export interface components {
             notify_phone?: string | null;
             /** Odometer Km */
             odometer_km?: number | null;
+            /** Payment Method */
+            payment_method?: ("cash" | "card" | "transfer" | "other" | "") | null;
             /** Promised At */
             promised_at?: string | null;
             /** Tower */
             tower?: string | null;
+        };
+        /**
+         * PaymentCancel
+         * @description Why the payment is cancelled. A payment is cancelled once (409 after that) and never deleted.
+         */
+        PaymentCancel: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PaymentCreate
+         * @description Money received for the order, in whole cents. A cancelled order takes no payments (409).
+         *
+         *     `paid_at` is now when missing and cannot be in the future (409). An order holds a limited
+         *     number of payments, cancelled ones included (409 beyond it).
+         */
+        PaymentCreate: {
+            /** Amount Cents */
+            amount_cents: number;
+            method: components["schemas"]["PaymentMethod"];
+            /** Paid At */
+            paid_at?: string | null;
+        };
+        /**
+         * PaymentMethod
+         * @enum {string}
+         */
+        PaymentMethod: "cash" | "card" | "transfer" | "other";
+        /**
+         * PaymentOut
+         * @description `cancelled_at` and `cancel_reason` come together, only on a cancelled payment.
+         */
+        PaymentOut: {
+            /** Amount Cents */
+            amount_cents: number;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            method: components["schemas"]["PaymentMethod"];
+            /**
+             * Paid At
+             * Format: date-time
+             */
+            paid_at: string;
+            /**
+             * Received By
+             * Format: uuid
+             */
+            received_by: string;
+            /** Received By Name */
+            received_by_name: string;
         };
         /**
          * Role
@@ -859,6 +1086,22 @@ export interface components {
             /** Note */
             note: string | null;
             to_status: components["schemas"]["OrderStatus"];
+        };
+        /**
+         * StorageOut
+         * @description The storage of a vehicle that is not picked up, computed on every read and never stored.
+         *
+         *     `free_until` is three days after the first notice (null without a notice). Each day that
+         *     starts after it is charged, up to the delivery, the cancellation or, for a vehicle still in
+         *     the workshop, now.
+         */
+        StorageOut: {
+            /** Days Charged */
+            days_charged: number;
+            /** Fee Cents */
+            fee_cents: number;
+            /** Free Until */
+            free_until: string | null;
         };
         /**
          * Subsection
@@ -3354,6 +3597,651 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["InventoryReplace"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    record_notification_api_v1_orders__order_id__notifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    add_payment_api_v1_orders__order_id__payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    cancel_payment_api_v1_orders__order_id__payments__payment_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    change_order_status_api_v1_orders__order_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderStatusChange"];
             };
         };
         responses: {
