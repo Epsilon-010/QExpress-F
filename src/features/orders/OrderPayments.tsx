@@ -5,7 +5,7 @@ import { useChange } from '../../shared/api/useChange.ts'
 import { newRequestId } from '../../shared/requestId.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_DANGER, BUTTON_PRIMARY } from '../../shared/ui/styles.ts'
+import { BUTTON_DANGER, BUTTON_PRIMARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { formatMoment, paymentMethodLabel } from './orderLabels.ts'
 import {
@@ -125,7 +125,7 @@ export function OrderPayments({
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className={SECTION_TITLE}>
           Pagos
         </h2>
         {takesPayments && !adding && !cancelling ? (

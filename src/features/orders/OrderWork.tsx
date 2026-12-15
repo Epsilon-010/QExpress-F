@@ -6,7 +6,7 @@ import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY } from '../../shared/ui/styles.ts'
+import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   CANCEL_FIELDS,
@@ -206,7 +206,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className={SECTION_TITLE}>
           Trabajo solicitado
         </h2>
         {editable && panel.kind === 'closed' ? (

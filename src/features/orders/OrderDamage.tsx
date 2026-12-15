@@ -5,7 +5,7 @@ import { useChange } from '../../shared/api/useChange.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
 import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_SECONDARY } from '../../shared/ui/styles.ts'
+import { BUTTON_SECONDARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { DamageMarker, DamageViews } from './DamageViews.tsx'
 import {
@@ -112,7 +112,7 @@ export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamage
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className={SECTION_TITLE}>
         Daños del vehículo
       </h2>
       {editable ? (

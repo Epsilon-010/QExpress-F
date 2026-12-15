@@ -46,24 +46,26 @@ export function TextForm<K extends string>({
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {fields.map(({ key, label, hint, type, options }) => {
-        const change = (value: string) => setValues((current) => ({ ...current, [key]: value }))
-        return options ? (
-          <SelectField key={key} label={label} value={values[key]} onChange={change} options={options} />
-        ) : (
-          <TextField
-            key={key}
-            label={label}
-            type={type ?? 'text'}
-            value={values[key]}
-            onChange={change}
-            autoComplete="off"
-            hint={hint}
-            error={errors[key]}
-          />
-        )
-      })}
+    <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        {fields.map(({ key, label, hint, type, options }) => {
+          const change = (value: string) => setValues((current) => ({ ...current, [key]: value }))
+          return options ? (
+            <SelectField key={key} label={label} value={values[key]} onChange={change} options={options} />
+          ) : (
+            <TextField
+              key={key}
+              label={label}
+              type={type ?? 'text'}
+              value={values[key]}
+              onChange={change}
+              autoComplete="off"
+              hint={hint}
+              error={errors[key]}
+            />
+          )
+        })}
+      </div>
       <div className="flex gap-3">
         <button type="submit" disabled={saving} className={BUTTON_PRIMARY}>
           {saving ? 'Guardando…' : 'Guardar'}

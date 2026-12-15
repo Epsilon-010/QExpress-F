@@ -9,7 +9,7 @@ import { filledText } from '../../shared/ui/fieldRules.ts'
 import { SearchBox } from '../../shared/ui/ListControls.tsx'
 import { pageParams } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { FIELD_LABEL, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { FIELD_LABEL, LINK, PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_RECEPTION_FORM,
@@ -20,7 +20,6 @@ import {
 } from './receptionFormRules.ts'
 
 const NEW_ORDER_PATH = '/orders/new'
-const SECTION_TITLE = 'text-lg font-semibold'
 /** The most the backend returns in one page; the vehicles of one customer are shown without paging. */
 const MAX_VEHICLES = 100
 
