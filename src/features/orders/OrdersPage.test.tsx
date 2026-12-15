@@ -72,7 +72,8 @@ describe('orders list', () => {
       expect(screen.getByRole('link', { name: 'G-12' })).toHaveAttribute('href', `/orders/${order1.id}`)
       expect(screen.getByRole('link', { name: 'Nueva orden' })).toHaveAttribute('href', '/orders/new')
       expect(screen.getByText('Mostrando 1–2 de 2')).toBeInTheDocument()
-      expect(queriesTo(LIST).at(-1)).toEqual({ limit: '25', offset: '0' })
+      // The home page, where the visit starts, reads its own orders without an offset.
+      expect(queriesTo(LIST).filter((query) => 'offset' in query)).toEqual([{ limit: '25', offset: '0' }])
     },
   )
 

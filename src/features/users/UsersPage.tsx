@@ -10,6 +10,7 @@ import {
   BUTTON_SECONDARY,
   ERROR_TEXT,
   PAGE_TITLE,
+  PANEL,
 } from '../../shared/ui/styles.ts'
 import { roleLabel } from '../auth/roleLabels.ts'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
@@ -199,7 +200,7 @@ interface UsersTableProps {
 
 function UsersTable({ users, busyId, onOpen }: UsersTableProps) {
   return (
-    <div className="overflow-x-auto rounded-xl bg-surface shadow-xs">
+    <div className={`${PANEL} overflow-x-auto`}>
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line text-ink-muted">
           <tr>

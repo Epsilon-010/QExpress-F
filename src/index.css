@@ -2,7 +2,7 @@
 @import '@fontsource-variable/inter';
 
 /*
- * The look of the workshop: white panels on light gray, a black menu and the red of the brand, always flat.
+ * The look of the workshop: white panels on light gray, a black menu and the red of the brand, without gradients.
  * Components use these tokens only. Red is for the brand and for actions, so problems are amber: an error
  * must not look like a button.
  */

@@ -86,4 +86,13 @@ describe('HomePage', () => {
     expect(screen.getByRole('textbox', { name: 'Buscar órdenes' })).toHaveValue('ABC1234')
     expect(queriesTo(LIST).at(-1)).toEqual({ q: 'ABC1234', limit: '25', offset: '0' })
   })
+
+  it('stays on the screen when the search is blank', async () => {
+    stubApi(sessionOf(staff1))
+    const { user } = renderApp('/')
+
+    await user.type(await screen.findByRole('searchbox'), '  {Enter}')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeInTheDocument()
+  })
 })

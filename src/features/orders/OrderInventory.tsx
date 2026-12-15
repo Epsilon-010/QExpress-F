@@ -5,7 +5,7 @@ import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { BUTTON_PRIMARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, SECTION_TITLE, PANEL } from '../../shared/ui/styles.ts'
 import { TextField } from '../../shared/ui/TextField.tsx'
 
 type Section = InventoryConcept['section']
@@ -113,7 +113,7 @@ export function OrderInventory({ orderId, stored, editable }: OrderInventoryProp
       <ErrorAlert message={catalog.state?.error} />
       {concepts ? (
         <form noValidate onSubmit={(event) => void save(event, concepts)} className="flex flex-col gap-4">
-          <div className="grid gap-6 rounded-xl bg-surface shadow-xs p-6 md:grid-cols-3">
+          <div className={`${PANEL} grid gap-6 p-6 md:grid-cols-3`}>
             {SECTIONS.map((section) => (
               <div key={section.key} className="flex flex-col gap-3">
                 <h3 className="font-semibold">{section.label}</h3>

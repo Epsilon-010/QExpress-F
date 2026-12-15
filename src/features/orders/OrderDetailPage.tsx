@@ -151,7 +151,7 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
 
       <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-xl bg-surface shadow-xs p-6 md:grid-cols-3 lg:grid-cols-4">
+      <dl className={`${PANEL} grid grid-cols-2 gap-x-6 gap-y-5 p-6 md:grid-cols-3 lg:grid-cols-4`}>
         {orderData(order).map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-sm text-ink-muted">{label}</dt>

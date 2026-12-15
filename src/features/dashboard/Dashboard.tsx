@@ -12,7 +12,10 @@ import { OrderStatusBadge } from '../orders/OrderStatusBadge.tsx'
 import { isClosed, takesNotice } from '../orders/orderStatusRules.ts'
 import { arrivalsByDay, isLate, nextDeliveries } from './dashboardRules.ts'
 
-/** The most orders the backend gives in one page. */
+/**
+ * The most orders the backend gives in one page. The totals of the stages are exact; the late orders, the
+ * next deliveries and the arrivals are read from these pages, so beyond this many they would fall short.
+ */
 const MOST_ORDERS = 100
 const ORDERS_PER_STAGE = 3
 const DELIVERIES_SHOWN = 6
@@ -233,6 +236,7 @@ function Arrivals({ days }: { days: readonly { day: Date; count: number }[] }) {
 
   return (
     <ol className="flex min-h-56 flex-1 gap-3">
+      {/* The highest bar stops at 85 %, to leave room for its number. */}
       {days.map(({ day, count }) => (
         <li key={day.getTime()} className="flex flex-1 flex-col-reverse gap-2 text-center text-xs">
           <span className="text-ink-muted">
