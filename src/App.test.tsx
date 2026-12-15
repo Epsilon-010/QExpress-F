@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { inOrder, json, noContent, problem, stubApi } from './test/fakeApi.ts'
 import { admin1, staff1 } from './test/fixtures.ts'
@@ -38,6 +38,44 @@ describe('session at startup', () => {
 
     expect(await screen.findByText('Te damos la bienvenida, Admin 1.')).toBeInTheDocument()
     expect(callsTo('POST /api/v1/auth/refresh')).toHaveLength(1)
+  })
+
+  it.each([
+    [
+      'the session check answers 429',
+      { 'GET /api/v1/auth/me': () => problem(429, 'Too many attempts; try again later') },
+      'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
+    ],
+    [
+      'the session check answers 503',
+      { 'GET /api/v1/auth/me': () => problem(503, 'The system is busy; try again in a moment') },
+      'El sistema está ocupado. Intenta de nuevo en un momento.',
+    ],
+    [
+      'the refresh answers 503',
+      {
+        'GET /api/v1/auth/me': () => problem(401, 'Not authenticated'),
+        'POST /api/v1/auth/refresh': () => problem(503, 'The system is busy; try again in a moment'),
+      },
+      'El sistema está ocupado. Intenta de nuevo en un momento.',
+    ],
+  ])('shows an error that can be retried, not the login, when %s', async (_case, failing, message) => {
+    const me = failing['GET /api/v1/auth/me']
+    const { callsTo } = stubApi({
+      ...failing,
+      'GET /api/v1/auth/me': inOrder(me, me, () => json(200, staff1)),
+      'GET /api/v1/workers': () => json(200, []),
+    })
+
+    const { user } = renderApp('/workers')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    expect(window.location.pathname).toBe('/workers')
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(callsTo('GET /api/v1/auth/me')).toHaveLength(2))
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Trabajadores' })).toBeInTheDocument()
   })
 
   it('treats an unreachable server as no session', async () => {
@@ -268,6 +306,20 @@ describe('permissions', () => {
 })
 
 describe('session expiry', () => {
+  it('stays on the page with the reason when the refresh is refused for now', async () => {
+    stubApi({
+      ...sessionOf(admin1),
+      'GET /api/v1/users': () => problem(401, 'Not authenticated'),
+      'POST /api/v1/auth/refresh': () => problem(429, 'Too many attempts; try again later'),
+    })
+
+    renderApp('/users')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Demasiados intentos.')
+    expect(screen.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/users')
+  })
+
   it('returns to the login page when a request fails and the refresh is rejected', async () => {
     stubApi({
       ...noSession,
