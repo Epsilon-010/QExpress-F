@@ -136,6 +136,18 @@ describe('order detail', () => {
     expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
   })
 
+  it('clears the fuel level and the optional texts with an empty value', async () => {
+    const { callsTo, user } = await openOrder(order1, { [UPDATE]: () => json(200, order1) })
+
+    await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
+    await user.selectOptions(screen.getByLabelText('Nivel de gasolina'), 'Sin registrar')
+    await user.clear(screen.getByLabelText('Notas'))
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(callsTo(UPDATE).map((call) => call.body)).toEqual([{ fuel_level: '', notes: '' }])
+  })
+
   it('sends nothing when the reception form is saved without changes', async () => {
     const { callsTo, user } = await openOrder(order1)
 

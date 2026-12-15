@@ -191,6 +191,25 @@ describe('new order', () => {
     expect(callsTo(CREATE)).toHaveLength(0)
   })
 
+  it('shows the reason and no form when the vehicles or the customers cannot be read', async () => {
+    stubApi({
+      ...sessionOf(staff1),
+      [CUSTOMER]: () => json(200, customer1),
+      [VEHICLES]: () => problem(500, 'Internal error'),
+      [CUSTOMERS]: () => problem(500, 'Internal error'),
+    })
+
+    const { user, unmount } = renderApp(NEW_FOR_CUSTOMER)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
+    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+    unmount()
+
+    renderApp('/orders/new')
+    await user.click(await screen.findByRole('button', { name: 'Buscar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
   it('opens the new order of a customer from its page', async () => {
     stubApi(receptionOf(vehicle1))
 
