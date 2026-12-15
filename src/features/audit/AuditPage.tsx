@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { api } from '../../shared/api/client.ts'
 import type { AuditEntry } from '../../shared/api/types.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
-import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW, TABLE_TEXT_CELL } from '../../shared/ui/DataTable.tsx'
 import { Pager } from '../../shared/ui/ListControls.tsx'
 import { PAGE_SIZE } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
@@ -119,7 +119,7 @@ function EntryRow({ entry, names }: { entry: AuditEntry; names: Record<string, s
       <td className={TABLE_CELL}>{formatMoment(entry.created_at)}</td>
       <td className={TABLE_CELL}>{entry.user_name}</td>
       <td className={TABLE_CELL}>{actionLabel(entry.action)}</td>
-      <td className={TABLE_CELL}>
+      <td className={TABLE_TEXT_CELL}>
         {name === undefined ? entityLabel(entry.entity_type) : `${entityLabel(entry.entity_type)}: ${name}`}
       </td>
       <td className={TABLE_CELL}>
@@ -131,7 +131,7 @@ function EntryRow({ entry, names }: { entry: AuditEntry; names: Record<string, s
           </Link>
         )}
       </td>
-      <td className={TABLE_CELL}>
+      <td className={TABLE_TEXT_CELL}>
         <ul>
           {changeLines(entry, names).map((line) => (
             <li key={line.field} className="break-words">

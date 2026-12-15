@@ -3,7 +3,15 @@ import { api } from '../../shared/api/client.ts'
 import type { OrderBalance, OrderStatus, Payment, PaymentMethod } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { newRequestId } from '../../shared/requestId.ts'
-import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import {
+  DataTable,
+  ErrorAlert,
+  TABLE_ACTIONS_CELL,
+  TABLE_CELL,
+  TABLE_NUMBER_CELL,
+  TABLE_ROW,
+  TABLE_TEXT_CELL,
+} from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import { BUTTON_PRIMARY, ROW_BUTTON_DANGER, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
@@ -166,18 +174,20 @@ export function OrderPayments({
       {payments.length === 0 ? (
         <p className="text-sm text-ink-muted">Sin pagos registrados.</p>
       ) : (
-        <DataTable headers={HEADERS}>
+        <DataTable headers={HEADERS} numeric={['Monto']}>
           {payments.map((payment, index) => (
             <tr key={payment.id} className={isCancelled(payment) ? `${TABLE_ROW} text-ink-muted` : TABLE_ROW}>
               <td className={TABLE_CELL}>{index + 1}</td>
               <td className={TABLE_CELL}>{formatMoment(payment.paid_at)}</td>
               <td className={TABLE_CELL}>{paymentMethodLabel(payment.method)}</td>
-              <td className={isCancelled(payment) ? `${TABLE_CELL} line-through` : TABLE_CELL}>
-                {formatCents(payment.amount_cents)}
+              <td className={TABLE_NUMBER_CELL}>
+                <span className={isCancelled(payment) ? 'line-through' : undefined}>
+                  {formatCents(payment.amount_cents)}
+                </span>
               </td>
               <td className={TABLE_CELL}>{payment.received_by_name}</td>
-              <td className={TABLE_CELL}>{statusText(payment)}</td>
-              <td className={TABLE_CELL}>
+              <td className={TABLE_TEXT_CELL}>{statusText(payment)}</td>
+              <td className={TABLE_ACTIONS_CELL}>
                 {isCancelled(payment) ? null : (
                   <button
                     type="button"
@@ -187,7 +197,7 @@ export function OrderPayments({
                     onClick={() => open({ kind: 'cancel', paymentId: payment.id })}
                     className={ROW_BUTTON_DANGER}
                   >
-                    Cancelar pago
+                    Cancelar
                   </button>
                 )}
               </td>

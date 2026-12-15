@@ -4,7 +4,14 @@ import { api } from '../../shared/api/client.ts'
 import type { Customer } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
-import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import {
+  DataTable,
+  ErrorAlert,
+  TABLE_ACTIONS_CELL,
+  TABLE_CELL,
+  TABLE_ROW,
+} from '../../shared/ui/DataTable.tsx'
+import { Initials } from '../../shared/ui/NameTag.tsx'
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
@@ -113,13 +120,16 @@ export function CustomersPage() {
           {page.items.map((customer) => (
             <tr key={customer.id} className={TABLE_ROW}>
               <td className={TABLE_CELL}>
-                <Link to={`/customers/${customer.id}`} className={LINK}>
-                  {customer.name}
-                </Link>
+                <span className="flex items-center gap-3">
+                  <Initials name={customer.name} />
+                  <Link to={`/customers/${customer.id}`} className={LINK}>
+                    {customer.name}
+                  </Link>
+                </span>
               </td>
               <td className={TABLE_CELL}>{customer.phone}</td>
               <td className={TABLE_CELL}>{textOrDash(customer.rfc)}</td>
-              <td className={TABLE_CELL}>
+              <td className={TABLE_ACTIONS_CELL}>
                 <button
                   type="button"
                   aria-label={`Editar ${customer.name}`}

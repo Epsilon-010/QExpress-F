@@ -3,7 +3,7 @@ import { api } from '../../shared/api/client.ts'
 import type { OrderTotals, WorkItem, WorkStatus } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
-import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
+import { ErrorAlert, ROW_ACTIONS } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import {
@@ -164,7 +164,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
     // A step taken while the form of the item is open would leave that form on stale data.
     const held = busy || (panel.kind !== 'closed' && panel.kind !== 'add' && panel.itemId === item.id)
     return (
-      <div className="flex flex-wrap gap-2">
+      <div className={ROW_ACTIONS}>
         {unfinished ? (
           <button
             type="button"
@@ -203,7 +203,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
           onClick={() => open({ kind: 'cancel', itemId: item.id })}
           className={ROW_BUTTON_DANGER}
         >
-          Cancelar trabajo
+          Cancelar
         </button>
       </div>
     )

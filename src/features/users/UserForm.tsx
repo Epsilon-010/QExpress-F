@@ -1,6 +1,7 @@
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import type { Role } from '../../shared/api/types.ts'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_LABEL, INPUT } from '../../shared/ui/styles.ts'
+import { SelectField } from '../../shared/ui/SelectField.tsx'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '../../shared/ui/styles.ts'
 import { TextField } from '../../shared/ui/TextField.tsx'
 import { ROLES, roleLabel } from '../auth/roleLabels.ts'
 import {
@@ -23,7 +24,6 @@ const isRole = (value: string): value is Role => ROLES.some((role) => role === v
 export function UserForm({ mode, initialValues, saving, onSubmit, onCancel }: UserFormProps) {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<UserFormErrors>({})
-  const roleId = useId()
 
   const set = (change: Partial<UserFormValues>) => setValues((current) => ({ ...current, ...change }))
 
@@ -61,25 +61,14 @@ export function UserForm({ mode, initialValues, saving, onSubmit, onCancel }: Us
         hint={mode === 'edit' ? 'Déjala vacía para no cambiarla.' : undefined}
         error={errors.password}
       />
-      <div className="flex flex-col gap-1">
-        <label htmlFor={roleId} className={FIELD_LABEL}>
-          Rol
-        </label>
-        <select
-          id={roleId}
-          value={values.role}
-          onChange={(event) => {
-            if (isRole(event.target.value)) set({ role: event.target.value })
-          }}
-          className={INPUT}
-        >
-          {ROLES.map((role) => (
-            <option key={role} value={role}>
-              {roleLabel(role)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        label="Rol"
+        value={values.role}
+        onChange={(value) => {
+          if (isRole(value)) set({ role: value })
+        }}
+        options={ROLES.map((role) => ({ value: role, label: roleLabel(role) }))}
+      />
       {mode === 'edit' ? (
         <label className="flex items-center gap-2 text-sm font-medium">
           <input

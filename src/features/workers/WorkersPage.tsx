@@ -1,13 +1,23 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { Worker, WorkerUpdate } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
-import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import {
+  DataTable,
+  ErrorAlert,
+  ROW_ACTIONS,
+  TABLE_ACTIONS_CELL,
+  TABLE_CELL,
+  TABLE_ROW,
+} from '../../shared/ui/DataTable.tsx'
+import { Initials } from '../../shared/ui/NameTag.tsx'
+import { ActivePill } from '../../shared/ui/Pill.tsx'
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, FIELD_LABEL, INPUT, PAGE_TITLE, ROW_BUTTON } from '../../shared/ui/styles.ts'
+import { SelectField } from '../../shared/ui/SelectField.tsx'
+import { BUTTON_PRIMARY, PAGE_TITLE, ROW_BUTTON } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_WORKER_FORM,
@@ -33,7 +43,6 @@ const HEADERS = ['Nombre', 'Teléfono', 'Especialidad', 'Activo', 'Acciones']
 export function WorkersPage() {
   const [filter, setFilter] = useState<Filter>('active')
   const [panel, setPanel] = useState<Panel>(CLOSED)
-  const filterId = useId()
   const change = useChange()
   const list = useLoaded(filter, () =>
     api.GET('/api/v1/workers', {
@@ -110,25 +119,16 @@ export function WorkersPage() {
 
       <ErrorAlert message={change.error} />
 
-      <div className="flex items-center gap-2">
-        <label htmlFor={filterId} className={FIELD_LABEL}>
-          Mostrar
-        </label>
-        <select
-          id={filterId}
+      <div className="flex">
+        <SelectField
+          label="Mostrar"
           value={filter}
-          onChange={(event) => {
-            const next = FILTERS.find((option) => option.value === event.target.value)
+          onChange={(value) => {
+            const next = FILTERS.find((option) => option.value === value)
             if (next) setFilter(next.value)
           }}
-          className={INPUT}
-        >
-          {FILTERS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+          options={FILTERS}
+        />
       </div>
 
       {list.state === null ? <LoadingScreen /> : null}
@@ -138,12 +138,19 @@ export function WorkersPage() {
         <DataTable headers={HEADERS}>
           {workers.map((worker) => (
             <tr key={worker.id} className={TABLE_ROW}>
-              <td className={TABLE_CELL}>{worker.name}</td>
+              <td className={TABLE_CELL}>
+                <span className="flex items-center gap-3">
+                  <Initials name={worker.name} />
+                  {worker.name}
+                </span>
+              </td>
               <td className={TABLE_CELL}>{textOrDash(worker.phone)}</td>
               <td className={TABLE_CELL}>{textOrDash(worker.specialty)}</td>
-              <td className={TABLE_CELL}>{worker.is_active ? 'Sí' : 'No'}</td>
               <td className={TABLE_CELL}>
-                <div className="flex gap-2">
+                <ActivePill active={worker.is_active} />
+              </td>
+              <td className={TABLE_ACTIONS_CELL}>
+                <div className={ROW_ACTIONS}>
                   <button
                     type="button"
                     aria-label={`Editar ${worker.name}`}

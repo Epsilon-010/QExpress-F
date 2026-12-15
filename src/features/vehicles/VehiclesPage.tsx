@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../shared/api/client.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import { Plates } from '../../shared/ui/Plates.tsx'
 import { textOrDash } from '../../shared/ui/fieldRules.ts'
 import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
@@ -38,7 +39,9 @@ export function VehiclesPage() {
             <tr key={vehicle.id} className={TABLE_ROW}>
               <td className={TABLE_CELL}>{vehicle.brand}</td>
               <td className={TABLE_CELL}>{vehicle.model}</td>
-              <td className={TABLE_CELL}>{textOrDash(vehicle.plates)}</td>
+              <td className={TABLE_CELL}>
+                <Plates value={vehicle.plates} />
+              </td>
               <td className={TABLE_CELL}>{textOrDash(vehicle.vin)}</td>
               <td className={TABLE_CELL}>
                 <Link
