@@ -17,7 +17,7 @@ export const DAMAGE_VIEWS: readonly { value: DamageView; label: string }[] = [
   { value: 'rear', label: 'Trasera' },
 ]
 
-const DAMAGE_TYPES: readonly { value: DamageType; label: string }[] = [
+export const DAMAGE_TYPES: readonly { value: DamageType; label: string }[] = [
   { value: 'dent', label: 'Golpe' },
   { value: 'scratch', label: 'Rayón' },
   { value: 'crack', label: 'Rotura' },

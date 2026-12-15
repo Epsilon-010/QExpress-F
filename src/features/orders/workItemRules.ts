@@ -11,13 +11,13 @@ import type { SelectOption } from '../../shared/ui/SelectField.tsx'
 import type { TextFormField } from '../../shared/ui/TextForm.tsx'
 
 /** The kinds of work, each one a total of the paper order: M.O., Ref. and T.O.T. */
-const WORK_KINDS: readonly { value: WorkKind; label: string }[] = [
+export const WORK_KINDS: readonly { value: WorkKind; label: string }[] = [
   { value: 'labor', label: 'Mano de obra' },
   { value: 'part', label: 'Refacción' },
   { value: 'outsourced', label: 'Otro taller' },
 ]
 
-const WORK_STATUSES: readonly { value: WorkStatus; label: string }[] = [
+export const WORK_STATUSES: readonly { value: WorkStatus; label: string }[] = [
   { value: 'pending', label: 'Pendiente' },
   { value: 'in_progress', label: 'En proceso' },
   { value: 'done', label: 'Terminado' },

@@ -17,18 +17,19 @@ npm run dev        # http://127.0.0.1:5183, proxies /api to the backend on port 
 
 ## Screens
 
-| Route            | Who can open it | What it is                                                              |
-| ---------------- | --------------- | ----------------------------------------------------------------------- |
-| `/login`         | anyone          | Email and password login, with the server status                        |
-| `/`              | admin, staff    | Home page inside the app layout                                         |
-| `/customers`     | admin, staff    | Search, page through, create and edit customers                         |
-| `/customers/:id` | admin, staff    | Data of one customer and its vehicles; create and edit a vehicle        |
-| `/vehicles`      | admin, staff    | Search and page through every vehicle, with a link to its owner         |
-| `/workers`       | admin, staff    | List (active, inactive or all), create, edit, deactivate and reactivate |
-| `/users`         | admin           | List, create, edit and delete users of the system                       |
+| Route            | Who can open it | What it is                                                                     |
+| ---------------- | --------------- | ------------------------------------------------------------------------------ |
+| `/login`         | anyone          | Email and password login, with the server status                               |
+| `/`              | admin, staff    | Home page inside the app layout                                                |
+| `/customers`     | admin, staff    | Search, page through, create and edit customers                                |
+| `/customers/:id` | admin, staff    | Data of one customer and its vehicles; create and edit a vehicle               |
+| `/vehicles`      | admin, staff    | Search and page through every vehicle, with a link to its owner                |
+| `/workers`       | admin, staff    | List (active, inactive or all), create, edit, deactivate and reactivate        |
+| `/users`         | admin           | List, create, edit and delete users of the system                              |
+| `/audit`         | admin           | Every change, filtered by user, action and record; `?order=<id>` for one order |
 
 An anonymous visitor is sent to `/login` and returned to the page they were opening. A `staff` user who opens
-`/users` sees a "no permission" page. The screens only decide what is offered: the backend enforces every
+`/users` or `/audit` sees a "no permission" page. The screens only decide what is offered: the backend enforces every
 permission.
 
 Lists read through `useLoaded` and screens send changes through `useChange` (both in `src/shared/api/`), which
