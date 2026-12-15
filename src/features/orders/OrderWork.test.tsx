@@ -370,6 +370,35 @@ describe('requested work of an order', () => {
     expect(callsTo(ORDER)).toHaveLength(1)
   })
 
+  it('clears the reason of a rejected change when the item is then saved as it was', async () => {
+    const { user } = await openOrder(worked, {
+      [UPDATE_1]: () => problem(409, 'A finished or cancelled work item cannot be edited'),
+    })
+
+    await openEdit(user, 1)
+    await user.clear(work().getByLabelText('Precio unitario'))
+    await user.type(work().getByLabelText('Precio unitario'), '99')
+    await save(user)
+    expect(await work().findByRole('alert')).toBeInTheDocument()
+
+    await user.clear(work().getByLabelText('Precio unitario'))
+    await user.type(work().getByLabelText('Precio unitario'), '1250.5')
+    await save(user)
+
+    await formClosed()
+    expect(work().queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('holds the status steps of an item while its form is open', async () => {
+    const { user } = await openOrder(worked)
+
+    await openEdit(user, 1)
+
+    expect(work().getByRole('button', { name: 'Terminar trabajo 1' })).toBeDisabled()
+    expect(work().getByRole('button', { name: 'Cancelar trabajo 1' })).toBeDisabled()
+    expect(work().getByRole('button', { name: 'Terminar trabajo 2' })).toBeEnabled()
+  })
+
   it('leaves an item as it was when its edit is cancelled', async () => {
     const { callsTo, user } = await openOrder(worked)
 

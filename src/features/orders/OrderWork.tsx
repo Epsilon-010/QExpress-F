@@ -117,7 +117,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
   async function update(item: WorkItem, values: WorkItemFormValues) {
     const body = workItemChanges(item, values)
     if (Object.keys(body).length === 0) {
-      setPanel(CLOSED)
+      open(CLOSED)
       return
     }
     settle(
@@ -154,6 +154,8 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
   function actionsOf(item: WorkItem, number: number) {
     if (isFinal(item.status)) return null
     const busy = change.busyId === item.id
+    // A step taken while the form of the item is open would leave that form on stale data.
+    const held = busy || (panel.kind !== 'closed' && panel.kind !== 'add' && panel.itemId === item.id)
     return (
       <div className="flex flex-wrap gap-2">
         <button
@@ -169,7 +171,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
           <button
             type="button"
             aria-label={`Iniciar trabajo ${number}`}
-            disabled={busy}
+            disabled={held}
             onClick={() => void move(item, 'in_progress')}
             className={BUTTON_SECONDARY}
           >
@@ -179,7 +181,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
         <button
           type="button"
           aria-label={`Terminar trabajo ${number}`}
-          disabled={busy}
+          disabled={held}
           onClick={() => void move(item, 'done')}
           className={BUTTON_SECONDARY}
         >
@@ -188,7 +190,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
         <button
           type="button"
           aria-label={`Cancelar trabajo ${number}`}
-          disabled={busy}
+          disabled={held}
           onClick={() => open({ kind: 'cancel', itemId: item.id })}
           className={BUTTON_DANGER}
         >
