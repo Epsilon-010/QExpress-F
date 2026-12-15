@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { PAGE_SIZE } from './listQuery.ts'
-import { BUTTON_SECONDARY } from './styles.ts'
+import { BUTTON_SECONDARY, ROW_BUTTON } from './styles.ts'
 import { TextField } from './TextField.tsx'
 
 interface SearchBoxProps {
@@ -40,15 +40,15 @@ interface PagerProps {
 /** Says which rows of the total are on screen and moves one page back or forward. */
 export function Pager({ offset, shown, total, onChange }: PagerProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p className="text-sm text-ink-muted">
+    <div className="flex flex-wrap items-center gap-2 px-2">
+      <p className="mr-auto text-sm text-ink-muted">
         {shown === 0 ? 'Sin resultados' : `Mostrando ${offset + 1}–${offset + shown} de ${total}`}
       </p>
       <button
         type="button"
         disabled={offset === 0}
         onClick={() => onChange(Math.max(0, offset - PAGE_SIZE))}
-        className={BUTTON_SECONDARY}
+        className={ROW_BUTTON}
       >
         Anterior
       </button>
@@ -56,7 +56,7 @@ export function Pager({ offset, shown, total, onChange }: PagerProps) {
         type="button"
         disabled={offset + PAGE_SIZE >= total}
         onClick={() => onChange(offset + PAGE_SIZE)}
-        className={BUTTON_SECONDARY}
+        className={ROW_BUTTON}
       >
         Siguiente
       </button>

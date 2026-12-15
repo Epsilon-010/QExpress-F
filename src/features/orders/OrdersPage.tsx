@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router'
 import { api } from '../../shared/api/client.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
-import { textOrDash } from '../../shared/ui/fieldRules.ts'
+import { Plates } from '../../shared/ui/Plates.tsx'
 import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
@@ -71,11 +71,13 @@ function OrdersList({ search }: { search: string }) {
               <td className={TABLE_CELL}>
                 {order.vehicle.brand} {order.vehicle.model}
               </td>
-              <td className={TABLE_CELL}>{textOrDash(order.vehicle.plates)}</td>
+              <td className={TABLE_CELL}>
+                <Plates value={order.vehicle.plates} />
+              </td>
               <td className={TABLE_CELL}>
                 <OrderStatusBadge status={order.status} />
               </td>
-              <td className={TABLE_CELL}>{formatMoment(order.received_at)}</td>
+              <td className={`${TABLE_CELL} text-ink-muted`}>{formatMoment(order.received_at)}</td>
               <td className={TABLE_CELL}>{formatMoment(order.promised_at)}</td>
             </tr>
           ))}

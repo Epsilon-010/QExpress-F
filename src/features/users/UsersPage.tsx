@@ -2,15 +2,23 @@ import { useEffect, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import { GENERIC_ERROR_MESSAGE, problemMessage } from '../../shared/api/problemMessage.ts'
 import type { User } from '../../shared/api/types.ts'
+import {
+  DataTable,
+  ROW_ACTIONS,
+  TABLE_ACTIONS_CELL,
+  TABLE_CELL,
+  TABLE_ROW,
+} from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { Initials } from '../../shared/ui/NameTag.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
+import { ActivePill } from '../../shared/ui/Pill.tsx'
 import {
   BUTTON_DANGER,
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   ERROR_TEXT,
   PAGE_TITLE,
-  PANEL,
   ROW_BUTTON,
   ROW_BUTTON_DANGER,
 } from '../../shared/ui/styles.ts'
@@ -194,6 +202,8 @@ export function UsersPage() {
   )
 }
 
+const HEADERS = ['Nombre', 'Correo', 'Rol', 'Activo', 'Acciones']
+
 interface UsersTableProps {
   users: User[]
   busyId: string | null
@@ -202,60 +212,44 @@ interface UsersTableProps {
 
 function UsersTable({ users, busyId, onOpen }: UsersTableProps) {
   return (
-    <div className={`${PANEL} overflow-x-auto`}>
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-line text-ink-muted">
-          <tr>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Nombre
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Correo
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Rol
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Activo
-            </th>
-            <th scope="col" className="px-4 py-2 font-medium">
-              Acciones
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((user) => (
-            <tr key={user.id} className="border-b border-line last:border-b-0">
-              <td className="px-4 py-2">{user.name}</td>
-              <td className="px-4 py-2">{user.email}</td>
-              <td className="px-4 py-2">{roleLabel(user.role)}</td>
-              <td className="px-4 py-2">{user.is_active ? 'Sí' : 'No'}</td>
-              <td className="px-4 py-2">
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    aria-label={`Editar ${user.name}`}
-                    disabled={user.id === busyId}
-                    onClick={() => onOpen({ kind: 'edit', user })}
-                    className={ROW_BUTTON}
-                  >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Eliminar ${user.name}`}
-                    disabled={user.id === busyId}
-                    onClick={() => onOpen({ kind: 'delete', user })}
-                    className={ROW_BUTTON_DANGER}
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable headers={HEADERS}>
+      {users.map((user) => (
+        <tr key={user.id} className={TABLE_ROW}>
+          <td className={TABLE_CELL}>
+            <span className="flex items-center gap-3">
+              <Initials name={user.name} />
+              {user.name}
+            </span>
+          </td>
+          <td className={TABLE_CELL}>{user.email}</td>
+          <td className={TABLE_CELL}>{roleLabel(user.role)}</td>
+          <td className={TABLE_CELL}>
+            <ActivePill active={user.is_active} />
+          </td>
+          <td className={TABLE_ACTIONS_CELL}>
+            <div className={ROW_ACTIONS}>
+              <button
+                type="button"
+                aria-label={`Editar ${user.name}`}
+                disabled={user.id === busyId}
+                onClick={() => onOpen({ kind: 'edit', user })}
+                className={ROW_BUTTON}
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                aria-label={`Eliminar ${user.name}`}
+                disabled={user.id === busyId}
+                onClick={() => onOpen({ kind: 'delete', user })}
+                className={ROW_BUTTON_DANGER}
+              >
+                Eliminar
+              </button>
+            </div>
+          </td>
+        </tr>
+      ))}
+    </DataTable>
   )
 }

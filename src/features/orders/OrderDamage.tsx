@@ -2,7 +2,15 @@ import { type MouseEvent, useId, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { DamageMark, DamageView } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
-import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import {
+  DataTable,
+  ErrorAlert,
+  ROW_ACTIONS,
+  TABLE_ACTIONS_CELL,
+  TABLE_CELL,
+  TABLE_ROW,
+  TABLE_TEXT_CELL,
+} from '../../shared/ui/DataTable.tsx'
 import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import { ROW_BUTTON, SECTION_TITLE } from '../../shared/ui/styles.ts'
@@ -179,10 +187,10 @@ export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamage
               <td className={TABLE_CELL}>{index + 1}</td>
               <td className={TABLE_CELL}>{viewLabel(mark.view)}</td>
               <td className={TABLE_CELL}>{damageTypeLabel(mark.damage_type)}</td>
-              <td className={TABLE_CELL}>{textOrDash(mark.note)}</td>
+              <td className={TABLE_TEXT_CELL}>{textOrDash(mark.note)}</td>
               {editable ? (
-                <td className={TABLE_CELL}>
-                  <div className="flex gap-2">
+                <td className={TABLE_ACTIONS_CELL}>
+                  <div className={ROW_ACTIONS}>
                     <button
                       type="button"
                       aria-label={`Editar marca ${index + 1}`}

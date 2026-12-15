@@ -3,7 +3,14 @@ import { api } from '../../shared/api/client.ts'
 import type { Vehicle } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
-import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
+import {
+  DataTable,
+  ErrorAlert,
+  TABLE_ACTIONS_CELL,
+  TABLE_CELL,
+  TABLE_ROW,
+} from '../../shared/ui/DataTable.tsx'
+import { Plates } from '../../shared/ui/Plates.tsx'
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
@@ -114,10 +121,12 @@ export function CustomerVehicles({ customerId }: { customerId: string }) {
               <td className={TABLE_CELL}>{vehicle.model}</td>
               <td className={TABLE_CELL}>{textOrDash(vehicle.type)}</td>
               <td className={TABLE_CELL}>{textOrDash(vehicle.color)}</td>
-              <td className={TABLE_CELL}>{textOrDash(vehicle.plates)}</td>
+              <td className={TABLE_CELL}>
+                <Plates value={vehicle.plates} />
+              </td>
               <td className={TABLE_CELL}>{textOrDash(vehicle.vin)}</td>
               <td className={TABLE_CELL}>{textOrDash(vehicle.engine_number)}</td>
-              <td className={TABLE_CELL}>
+              <td className={TABLE_ACTIONS_CELL}>
                 <button
                   type="button"
                   aria-label={`Editar ${vehicle.brand} ${vehicle.model}`}
