@@ -2,7 +2,9 @@ import type {
   Customer,
   DamageMark,
   InventoryConcept,
+  Notice,
   Order,
+  Payment,
   User,
   Vehicle,
   Worker,
@@ -136,6 +138,37 @@ export const workItem2: WorkItem = {
   created_at: '2026-12-14T16:21:00Z',
 }
 
+export const notification1: Notice = {
+  id: 'ddddddd1-dddd-4ddd-8ddd-ddddddddddd1',
+  channel: 'call',
+  phone: '555 444 5566',
+  notified_at: '2026-12-15T17:00:00Z',
+  notified_by: staff1.id,
+  notified_by_name: staff1.name,
+}
+
+export const payment1: Payment = {
+  id: 'eeeeeee1-eeee-4eee-8eee-eeeeeeeeeee1',
+  method: 'cash',
+  amount_cents: 100000,
+  paid_at: '2026-12-15T18:00:00Z',
+  received_by: staff1.id,
+  received_by_name: staff1.name,
+  cancelled_at: null,
+  cancel_reason: null,
+}
+
+export const payment2: Payment = {
+  id: 'eeeeeee2-eeee-4eee-8eee-eeeeeeeeeee2',
+  method: 'card',
+  amount_cents: 50050,
+  paid_at: '2026-12-15T18:30:00Z',
+  received_by: admin1.id,
+  received_by_name: admin1.name,
+  cancelled_at: '2026-12-15T18:40:00Z',
+  cancel_reason: 'Wrong amount',
+}
+
 export const order1: Order = {
   id: '77777777-7777-4777-8777-777777777777',
   folio_number: 12,
@@ -161,6 +194,7 @@ export const order1: Order = {
   color_tag: 'Red',
   notify_phone: '555 444 5566',
   notes: 'Check brakes',
+  payment_method: null,
   inventory: [{ concept_id: antennaConcept.id, present: true, note: 'Bent' }],
   damage_marks: [],
   work_items: [],
@@ -176,5 +210,9 @@ export const order1: Order = {
       note: null,
     },
   ],
+  notifications: [],
+  storage: { free_until: null, days_charged: 0, fee_cents: 0 },
+  payments: [],
+  balance: { work_cents: 0, storage_cents: 0, charged_cents: 0, paid_cents: 0, due_cents: 0 },
   created_at: '2026-12-14T16:00:05Z',
 }

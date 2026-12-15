@@ -58,14 +58,20 @@ export function priceText(cents: number): string {
 }
 
 /**
- * The typed price in whole cents, or null when it is not a price the backend takes. The pesos and
- * the decimals are read as two whole numbers, so no fraction is ever multiplied.
+ * Typed money in whole cents, or null when it does not have the `shape` (the pesos, then optionally
+ * the decimals) or is over `maxCents`. The pesos and the decimals are read as two whole numbers, so
+ * no fraction is ever multiplied.
  */
-export function parsePrice(text: string): number | null {
-  const match = PRICE_SHAPE.exec(text)
+export function parseCents(text: string, shape: RegExp, maxCents: number): number | null {
+  const match = shape.exec(text)
   if (!match) return null
   const cents = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'))
-  return cents > PRICE_MAX_CENTS ? null : cents
+  return cents > maxCents ? null : cents
+}
+
+/** The typed price in whole cents, or null when it is not a price the backend takes. */
+export function parsePrice(text: string): number | null {
+  return parseCents(text, PRICE_SHAPE, PRICE_MAX_CENTS)
 }
 
 type WorkItemField = 'kind' | 'description' | 'quantity' | 'unit_price' | 'worker_id'

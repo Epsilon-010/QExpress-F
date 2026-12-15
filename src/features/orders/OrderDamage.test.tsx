@@ -79,9 +79,12 @@ describe('order damage diagram', () => {
     await openOrder(marked)
 
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Estado de la orden',
       'Inventario del vehículo',
       'Daños del vehículo',
       'Trabajo solicitado',
+      'Aviso al cliente',
+      'Pagos',
       'Seguimiento',
     ])
     expect(screen.getByRole('radio', { name: 'Sí', checked: true })).toBeInTheDocument()
