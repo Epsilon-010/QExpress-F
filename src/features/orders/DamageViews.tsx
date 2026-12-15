@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from 'react'
 import type { DamageMark, DamageView } from '../../shared/api/types.ts'
+import { PANEL } from '../../shared/ui/styles.ts'
 import { CarOutline } from './CarOutline.tsx'
 import { DAMAGE_VIEWS, damageTypeLabel, type ViewPoint } from './damageRules.ts'
 
@@ -51,11 +52,7 @@ export function DamageViews({ marks, renderOverlay }: DamageViewsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {DAMAGE_VIEWS.map(({ value: view, label }) => (
-        <figure
-          key={view}
-          aria-labelledby={`${id}-${view}`}
-          className="flex flex-col gap-2 rounded-2xl bg-surface p-3"
-        >
+        <figure key={view} aria-labelledby={`${id}-${view}`} className={`${PANEL} flex flex-col gap-2 p-3`}>
           <figcaption id={`${id}-${view}`} className="text-sm font-medium text-ink-muted">
             {label}
           </figcaption>

@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import redCar from '../../assets/red-car.jpg'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { BUTTON_PRIMARY, DISPLAY } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY } from '../../shared/ui/styles.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { TextField } from '../../shared/ui/TextField.tsx'
 import { ApiStatusBadge } from '../health/ApiStatusBadge.tsx'
@@ -38,25 +38,25 @@ export function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen bg-canvas grid-rows-[auto_1fr] lg:grid-cols-[3fr_2fr] lg:grid-rows-1">
+    <main className="on-dark grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-[3fr_2fr] lg:grid-rows-1">
       <header className="relative flex h-80 flex-col justify-between overflow-hidden p-6 sm:h-96 sm:p-8 lg:h-auto lg:p-12">
         <img
           src={redCar}
           alt=""
           className="absolute inset-0 size-full object-cover object-[50%_45%] lg:object-[50%_60%]"
         />
-        <div className="absolute inset-0 bg-linear-to-t from-canvas/90 via-canvas/25 to-canvas/60" />
+        <div className="absolute inset-0 bg-canvas/45" />
         <LoginRibbon />
-        <h1 className={`${DISPLAY} relative text-xl sm:text-2xl`}>Autoservicio Express</h1>
+        <h1 className={'relative text-xl font-semibold'}>Autoservicio Express</h1>
         <div className="relative flex max-w-xl flex-col gap-3 pb-20 lg:pb-0">
-          <p className={`${DISPLAY} text-4xl leading-[1.05] whitespace-nowrap sm:text-5xl xl:text-6xl`}>
+          <p className={'text-4xl leading-tight font-semibold tracking-tight sm:text-5xl'}>
             Del ingreso
             <br />a la entrega
           </p>
           <p className="max-w-sm sm:text-lg">Sistema de órdenes de servicio del taller.</p>
         </div>
       </header>
-      <div className="flex flex-col justify-center bg-linear-to-br from-canvas from-45% to-wine/70 px-6 py-10 sm:px-12">
+      <div className="flex flex-col justify-center px-6 py-10 sm:px-12">
         <div className="mx-auto flex w-full max-w-sm flex-col gap-8">
           <form
             noValidate
@@ -64,7 +64,7 @@ export function LoginPage() {
             aria-labelledby="login-title"
             className="flex flex-col gap-5"
           >
-            <h2 id="login-title" className={`${DISPLAY} mb-2 text-3xl sm:text-4xl`}>
+            <h2 id="login-title" className={'mb-2 text-2xl font-semibold'}>
               Iniciar sesión
             </h2>
             <TextField

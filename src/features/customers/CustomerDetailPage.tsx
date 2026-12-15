@@ -5,7 +5,7 @@ import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { BUTTON_PRIMARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, LINK, PAGE_TITLE, PANEL } from '../../shared/ui/styles.ts'
 import { CustomerVehicles } from '../vehicles/CustomerVehicles.tsx'
 
 const customerData = (customer: Customer): readonly [label: string, value: string][] => [
@@ -38,7 +38,7 @@ export function CustomerDetailPage() {
               Nueva orden
             </Link>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl bg-surface p-6 md:grid-cols-3 lg:grid-cols-4">
+          <dl className={`${PANEL} grid grid-cols-2 gap-x-6 gap-y-5 p-6 md:grid-cols-3 lg:grid-cols-4`}>
             {customerData(state.data).map(([label, value]) => (
               <div key={label} className="flex min-w-0 flex-col gap-0.5">
                 <dt className="text-sm text-ink-muted">{label}</dt>
