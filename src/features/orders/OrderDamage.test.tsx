@@ -314,6 +314,20 @@ describe('order damage diagram', () => {
     expect(damage().queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('shows why a mark change was rejected, keeps its form open and reads nothing again', async () => {
+    const { callsTo, user } = await openOrder(marked, {
+      [UPDATE_1]: () => problem(404, 'Damage mark not found'),
+    })
+
+    await user.click(damage().getByRole('button', { name: 'Editar marca 1' }))
+    await user.selectOptions(damage().getByLabelText('Tipo de daño'), 'Rotura')
+    await user.click(damage().getByRole('button', { name: 'Guardar' }))
+
+    expect(await damage().findByRole('alert')).toHaveTextContent('Marca de daño no encontrada')
+    expect(damage().getByLabelText('Tipo de daño')).toHaveValue('crack')
+    expect(callsTo(ORDER)).toHaveLength(1)
+  })
+
   it('shows why a mark could not be removed', async () => {
     const { callsTo, user } = await openOrder(marked, {
       [REMOVE_2]: () => problem(404, 'Damage mark not found'),
