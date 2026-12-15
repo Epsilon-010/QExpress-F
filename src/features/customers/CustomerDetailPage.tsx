@@ -5,7 +5,7 @@ import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
 import { CustomerVehicles } from '../vehicles/CustomerVehicles.tsx'
 
 const customerData = (customer: Customer): readonly [label: string, value: string][] => [
@@ -32,7 +32,12 @@ export function CustomerDetailPage() {
       <ErrorAlert message={state.error} />
       {state.data ? (
         <>
-          <h1 className={PAGE_TITLE}>{state.data.name}</h1>
+          <div className="flex items-center justify-between gap-4">
+            <h1 className={PAGE_TITLE}>{state.data.name}</h1>
+            <Link to={`/orders/new?customer=${state.data.id}`} className={BUTTON_PRIMARY}>
+              Nueva orden
+            </Link>
+          </div>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded border border-line bg-surface p-6 text-sm">
             {customerData(state.data).map(([label, value]) => (
               <div key={label} className="contents">
