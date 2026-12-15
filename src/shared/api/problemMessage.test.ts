@@ -30,6 +30,37 @@ const KNOWN: [detail: string, message: string][] = [
   ['This order already has the most payments allowed', 'Esta orden ya tiene el máximo de pagos'],
   ['Payment not found', 'Pago no encontrado'],
   ['That payment is already cancelled', 'Ese pago ya está cancelado'],
+  [
+    'An order with unfinished work cannot be delivered',
+    'No se puede entregar una orden con trabajos sin terminar',
+  ],
+  ['Notice not found', 'Aviso no encontrado'],
+  ['That notice is already cancelled', 'Ese aviso ya está cancelado'],
+  [
+    'That payment request was already used with other data',
+    'Ese pago ya se envió con otros datos. Revisa los pagos de la orden antes de registrarlo de nuevo.',
+  ],
+  ['The payment is more than what is owed', 'El pago es mayor a lo que se debe'],
+  [
+    'The payment date cannot be more than 30 days before the reception',
+    'La fecha de un pago no puede ser más de 30 días anterior al ingreso',
+  ],
+  ['That vehicle already has an open order', 'Ese vehículo ya tiene una orden abierta'],
+  [
+    'The owner of a vehicle with an open order cannot change',
+    'No se puede cambiar el dueño de un vehículo con una orden abierta',
+  ],
+  ['The reception date cannot be in the future', 'La fecha de ingreso no puede ser futura'],
+  [
+    'The reception date cannot be after the first change of status',
+    'La fecha de ingreso no puede ser posterior al primer cambio de estado',
+  ],
+  [
+    'The reception date cannot be after the first notice to the customer',
+    'La fecha de ingreso no puede ser posterior al primer aviso al cliente',
+  ],
+  ['The system is busy; try again in a moment', 'El sistema está ocupado. Intenta de nuevo en un momento.'],
+  ['The request is too large', 'La información enviada es demasiado grande'],
 ]
 
 const problemWith = (detail: unknown) => ({ type: 'about:blank', title: 'Error', status: 409, detail })

@@ -108,6 +108,8 @@ const ENTITIES: Readonly<Record<string, { label: string; fields: Fields }>> = {
       phone: { label: 'Teléfono' },
       notified_at: { label: 'Fecha del aviso', read: asMoment },
       notified_by: { label: 'Avisó', read: asName },
+      cancelled_at: { label: 'Fecha de la cancelación', read: asMoment },
+      cancel_reason: { label: 'Motivo de la cancelación' },
     },
   },
   payment: {
