@@ -123,6 +123,19 @@ describe('customer link of an order', () => {
     expect(button('Generar enlace')).toBeEnabled()
   })
 
+  it('keeps the stored link and the question when replacing it fails', async () => {
+    const { user } = await openOrder(linked, { [GENERATE]: () => problem(500, 'Unexpected error') })
+
+    await user.click(button('Generar enlace nuevo'))
+    await user.click(button('Reemplazar enlace'))
+
+    expect(await section().findByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
+    expect(section().getByText(WARNING)).toBeInTheDocument()
+    expect(section().getByRole('textbox', { name: 'Mensaje para el cliente' })).toHaveValue(
+      trackingLink1.message,
+    )
+  })
+
   it('does not send a second request while the first is on its way', async () => {
     const { user, callsTo } = await openOrder(order1, { [GENERATE]: () => new Promise<Response>(() => {}) })
 
