@@ -8,6 +8,7 @@
  */
 @theme {
   --color-canvas: #0a0405;
+  --color-glow: #2c0a10;
   --color-surface: #1a0c0f;
   --color-raised: #451a21;
   --color-wine: #5a0d18;
@@ -33,7 +34,7 @@
 }
 
 body {
-  background: linear-gradient(#2c0a10, var(--color-canvas) 36rem) no-repeat var(--color-canvas);
+  background: linear-gradient(var(--color-glow), var(--color-canvas) 36rem) no-repeat var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
