@@ -12,7 +12,7 @@ import {
   CANCEL_FIELDS,
   type CancelFormValues,
   EMPTY_CANCEL_FORM,
-  isFinal,
+  isUnfinished,
   NEW_WORK_ITEM_FORM,
   newWorkItemBody,
   validateCancelForm,
@@ -152,21 +152,24 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
   }
 
   function actionsOf(item: WorkItem, number: number) {
-    if (isFinal(item.status)) return null
+    if (item.status === 'cancelled') return null
+    const unfinished = isUnfinished(item.status)
     const busy = change.busyId === item.id
     // A step taken while the form of the item is open would leave that form on stale data.
     const held = busy || (panel.kind !== 'closed' && panel.kind !== 'add' && panel.itemId === item.id)
     return (
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          aria-label={`Editar trabajo ${number}`}
-          disabled={busy}
-          onClick={() => open({ kind: 'edit', itemId: item.id })}
-          className={BUTTON_SECONDARY}
-        >
-          Editar
-        </button>
+        {unfinished ? (
+          <button
+            type="button"
+            aria-label={`Editar trabajo ${number}`}
+            disabled={busy}
+            onClick={() => open({ kind: 'edit', itemId: item.id })}
+            className={BUTTON_SECONDARY}
+          >
+            Editar
+          </button>
+        ) : null}
         {item.status === 'pending' ? (
           <button
             type="button"
@@ -180,12 +183,12 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
         ) : null}
         <button
           type="button"
-          aria-label={`Terminar trabajo ${number}`}
+          aria-label={`${unfinished ? 'Terminar' : 'Reabrir'} trabajo ${number}`}
           disabled={held}
-          onClick={() => void move(item, 'done')}
+          onClick={() => void move(item, unfinished ? 'done' : 'in_progress')}
           className={BUTTON_SECONDARY}
         >
-          Terminar
+          {unfinished ? 'Terminar' : 'Reabrir'}
         </button>
         <button
           type="button"

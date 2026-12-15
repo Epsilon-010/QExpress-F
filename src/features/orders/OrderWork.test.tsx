@@ -451,6 +451,39 @@ describe('requested work of an order', () => {
     expect(callsTo(ORDER)).toHaveLength(2)
   })
 
+  it('reopens a finished item and reads the order again', async () => {
+    const done: Order = { ...worked, work_items: [{ ...workItem1, status: 'done' }, workItem2] }
+    const reopened: WorkItem = { ...workItem1, status: 'in_progress' }
+    const { callsTo, user } = await openOrder(done, {
+      [ORDER]: inOrder(
+        () => json(200, done),
+        () => json(200, { ...done, work_items: [reopened, workItem2] }),
+      ),
+      [STATUS_1]: () => json(200, reopened),
+    })
+
+    await user.click(work().getByRole('button', { name: 'Reabrir trabajo 1' }))
+
+    await waitFor(() => expect(listedItems()[0]?.[6]).toBe('En proceso'))
+    expect(callsTo(STATUS_1).map((call) => call.body)).toEqual([{ status: 'in_progress' }])
+    expect(actionsOf(1)).toEqual(['Editar trabajo 1', 'Terminar trabajo 1', 'Cancelar trabajo 1'])
+  })
+
+  it('cancels a finished item with its reason', async () => {
+    const done: Order = { ...worked, work_items: [{ ...workItem1, status: 'done' }, workItem2] }
+    const { callsTo, user } = await openOrder(done, { [STATUS_1]: () => json(200, workItem1) })
+
+    await user.click(work().getByRole('button', { name: 'Cancelar trabajo 1' }))
+    expect(work().getByRole('button', { name: 'Reabrir trabajo 1' })).toBeDisabled()
+    await user.type(work().getByLabelText('Motivo de la cancelación'), 'Not charged')
+    await save(user)
+
+    await formClosed()
+    expect(callsTo(STATUS_1).map((call) => call.body)).toEqual([
+      { status: 'cancelled', reason: 'Not charged' },
+    ])
+  })
+
   it('asks for the reason before cancelling an item and sends it', async () => {
     const cancelled: WorkItem = { ...workItem1, status: 'cancelled', cancel_reason: 'Customer declined' }
     const { callsTo, user } = await openOrder(worked, {
@@ -564,13 +597,13 @@ describe('requested work of an order', () => {
     expect(work().getByLabelText('Motivo de la cancelación')).toHaveValue('Customer declined')
   })
 
-  it('offers no actions on a finished or cancelled item', async () => {
+  it('lets a finished item be reopened or cancelled, not edited, and a cancelled one nothing', async () => {
     const done: WorkItem = { ...workItem1, status: 'done' }
     const cancelled: WorkItem = { ...workItem2, status: 'cancelled', cancel_reason: 'Out of stock' }
     await openOrder({ ...worked, work_items: [done, cancelled] })
 
     expect(listedItems().map((row) => row[6])).toEqual(['Terminado', 'Cancelado: Out of stock'])
-    expect(actionsOf(1)).toEqual([])
+    expect(actionsOf(1)).toEqual(['Reabrir trabajo 1', 'Cancelar trabajo 1'])
     expect(actionsOf(2)).toEqual([])
     expect(work().getByRole('button', { name: 'Agregar trabajo' })).toBeInTheDocument()
   })

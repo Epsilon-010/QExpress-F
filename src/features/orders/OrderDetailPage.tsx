@@ -27,6 +27,7 @@ import {
   receptionFormValues,
   validateReceptionForm,
 } from './receptionFormRules.ts'
+import { isUnfinished } from './workItemRules.ts'
 
 const SECTION_TITLE = 'text-lg font-semibold'
 
@@ -143,7 +144,12 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
       ) : null}
       <ErrorAlert message={change.error} />
 
-      <OrderStatusPanel orderId={order.id} status={order.status} onChanged={onChanged} />
+      <OrderStatusPanel
+        orderId={order.id}
+        status={order.status}
+        unfinishedWork={order.work_items.some((item) => isUnfinished(item.status))}
+        onChanged={onChanged}
+      />
 
       <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
 

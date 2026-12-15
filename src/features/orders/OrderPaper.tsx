@@ -1,11 +1,5 @@
 import type { ReactNode } from 'react'
-import type {
-  DamageMark,
-  DamageView,
-  FuelLevel,
-  InventoryConcept,
-  Order,
-} from '../../shared/api/types.ts'
+import type { DamageMark, DamageView, FuelLevel, InventoryConcept, Order } from '../../shared/api/types.ts'
 import { CarOutline } from './CarOutline.tsx'
 import { damageTypeLabel, viewLabel } from './damageRules.ts'
 import { folioLabel, paymentMethodLabel } from './orderLabels.ts'
