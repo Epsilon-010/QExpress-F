@@ -357,6 +357,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{order_id}/tracking-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Tracking Link
+         * @description Give the order a new private link for the customer. The link it had stops working at once.
+         */
+        post: operations["generate_tracking_link_api_v1_orders__order_id__tracking_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{order_id}/work-items": {
         parameters: {
             query?: never;
@@ -411,6 +431,26 @@ export interface paths {
          * @description Move a work item forward, or cancel it with a reason. `done` and `cancelled` are final.
          */
         post: operations["change_work_item_status_api_v1_orders__order_id__work_items__item_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracking/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Tracked Order
+         * @description The order of a private link, read only. An unknown token and a replaced one get the same 404.
+         */
+        get: operations["view_tracked_order_api_v1_tracking__token__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -952,7 +992,8 @@ export interface components {
          * @description `inventory` follows the order of the catalog; `damage_marks` and `status_history` go oldest first.
          *
          *     `work_items` go by `position` and `totals` adds them by kind. `notifications` and `payments` go
-         *     oldest first; `storage` and `balance` are computed on every read.
+         *     oldest first; `storage` and `balance` are computed on every read. `tracking_link` is null
+         *     until it is generated.
          */
         OrderOut: {
             /**
@@ -1010,6 +1051,7 @@ export interface components {
             totals: components["schemas"]["OrderTotalsOut"];
             /** Tower */
             tower: string | null;
+            tracking_link: components["schemas"]["TrackingLinkOut"] | null;
             vehicle: components["schemas"]["VehicleSummary"];
             /** Work Items */
             work_items: components["schemas"]["WorkItemOut"][];
@@ -1199,6 +1241,84 @@ export interface components {
          * @enum {string}
          */
         Subsection: "documents" | "mats" | "mechanical";
+        /**
+         * TrackedDamageOut
+         * @description A damage the vehicle already had. `x` and `y` are its position on the view, from 0 to 1.
+         */
+        TrackedDamageOut: {
+            damage_type: components["schemas"]["DamageType"];
+            view: components["schemas"]["DamageView"];
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /**
+         * TrackedOrderOut
+         * @description The state of one order for its customer: no prices, payments, notes, ids or names of people.
+         */
+        TrackedOrderOut: {
+            /** Damage */
+            damage: components["schemas"]["TrackedDamageOut"][];
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Folio Number */
+            folio_number: number;
+            /** Promised At */
+            promised_at: string | null;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Timeline */
+            timeline: components["schemas"]["TrackedStepOut"][];
+            vehicle: components["schemas"]["TrackedVehicleOut"];
+            /** Work */
+            work: components["schemas"]["TrackedWorkOut"][];
+        };
+        /** TrackedStepOut */
+        TrackedStepOut: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            status: components["schemas"]["OrderStatus"];
+        };
+        /** TrackedVehicleOut */
+        TrackedVehicleOut: {
+            /** Brand */
+            brand: string;
+            /** Color */
+            color: string | null;
+            /** Model */
+            model: string;
+            /** Plates */
+            plates: string | null;
+        };
+        /** TrackedWorkOut */
+        TrackedWorkOut: {
+            /** Description */
+            description: string;
+            status: components["schemas"]["WorkStatus"];
+        };
+        /**
+         * TrackingLinkOut
+         * @description The private link of the customer: `message` is ready to send and already has the `url`.
+         */
+        TrackingLinkOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Message */
+            message: string;
+            /** Url */
+            url: string;
+        };
         /** UserCreate */
         UserCreate: {
             /** Email */
@@ -4608,6 +4728,142 @@ export interface operations {
             };
         };
     };
+    generate_tracking_link_api_v1_orders__order_id__tracking_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
     add_work_item_api_v1_orders__order_id__work_items_post: {
         parameters: {
             query?: never;
@@ -5058,6 +5314,121 @@ export interface operations {
                             /** Type */
                             type: string;
                         }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    view_tracked_order_api_v1_tracking__token__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackedOrderOut"];
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
                         /** Status */
                         status: number;
                         /** Title */
