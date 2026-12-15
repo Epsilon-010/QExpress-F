@@ -257,6 +257,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{order_id}/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Work Item
+         * @description Add a line to the requested work. It starts as `pending`, in the next position of its order.
+         */
+        post: operations["add_work_item_api_v1_orders__order_id__work_items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/work-items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Work Item
+         * @description Correct a work item or change who does it; a `null` `worker_id` takes the worker off.
+         */
+        patch: operations["update_work_item_api_v1_orders__order_id__work_items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/work-items/{item_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Work Item Status
+         * @description Move a work item forward, or cancel it with a reason. `done` and `cancelled` are final.
+         */
+        post: operations["change_work_item_status_api_v1_orders__order_id__work_items__item_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -654,6 +714,8 @@ export interface components {
         /**
          * OrderOut
          * @description `inventory` follows the order of the catalog; `damage_marks` and `status_history` go oldest first.
+         *
+         *     `work_items` go by `position` and `totals` adds them by kind.
          */
         OrderOut: {
             /**
@@ -701,9 +763,12 @@ export interface components {
             status: components["schemas"]["OrderStatus"];
             /** Status History */
             status_history: components["schemas"]["StatusChangeOut"][];
+            totals: components["schemas"]["OrderTotalsOut"];
             /** Tower */
             tower: string | null;
             vehicle: components["schemas"]["VehicleSummary"];
+            /** Work Items */
+            work_items: components["schemas"]["WorkItemOut"][];
         };
         /**
          * OrderPage
@@ -720,6 +785,22 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "received" | "diagnosing" | "awaiting_approval" | "in_progress" | "finished" | "notified" | "delivered" | "cancelled";
+        /**
+         * OrderTotalsOut
+         * @description The three totals of the paper form, in cents: parts (Ref.), labor (M.O.) and other workshops (T.O.T.).
+         *
+         *     They add the work items of each kind; cancelled items do not count. `total_cents` is their sum.
+         */
+        OrderTotalsOut: {
+            /** Labor Cents */
+            labor_cents: number;
+            /** Outsourced Cents */
+            outsourced_cents: number;
+            /** Parts Cents */
+            parts_cents: number;
+            /** Total Cents */
+            total_cents: number;
+        };
         /**
          * OrderUpdate
          * @description Send only the fields to change; a missing or null field is left as it is.
@@ -950,6 +1031,105 @@ export interface components {
             /** Vin */
             vin?: string | null;
         };
+        /**
+         * WorkItemCreate
+         * @description A line of the requested work: labor, a part or work done in another workshop.
+         *
+         *     `unit_price_cents` is money in whole cents and `quantity` is 1 when missing. The item starts as
+         *     `pending` in the next position of its order. `worker_id` has to be an active worker (404 when
+         *     unknown, 409 when inactive). An order holds a limited number of items (409 beyond it).
+         */
+        WorkItemCreate: {
+            /** Description */
+            description: string;
+            kind: components["schemas"]["WorkKind"];
+            /**
+             * Quantity
+             * @default 1
+             */
+            quantity: number;
+            /** Unit Price Cents */
+            unit_price_cents: number;
+            /** Worker Id */
+            worker_id?: string | null;
+        };
+        /**
+         * WorkItemOut
+         * @description `total_cents` is `quantity` times `unit_price_cents`. `worker_name` comes with `worker_id`.
+         */
+        WorkItemOut: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["WorkKind"];
+            /** Position */
+            position: number;
+            /** Quantity */
+            quantity: number;
+            status: components["schemas"]["WorkStatus"];
+            /** Total Cents */
+            total_cents: number;
+            /** Unit Price Cents */
+            unit_price_cents: number;
+            /** Worker Id */
+            worker_id: string | null;
+            /** Worker Name */
+            worker_name: string | null;
+        };
+        /**
+         * WorkItemStatusChange
+         * @description Work moves forward only: `pending` to `in_progress` to `done`, or `pending` straight to `done`.
+         *
+         *     A `pending` or `in_progress` item is cancelled with a `reason`, which only a cancellation takes.
+         *     `done` and `cancelled` are final. A move that is not allowed, a cancellation without reason and
+         *     a reason without cancellation are a 409.
+         */
+        WorkItemStatusChange: {
+            /** Reason */
+            reason?: string | null;
+            status: components["schemas"]["WorkStatus"];
+        };
+        /**
+         * WorkItemUpdate
+         * @description Send only the fields to change; a missing field is left as it is.
+         *
+         *     `worker_id` is the one field where `null` is a value: it takes the worker off the item, while
+         *     leaving `worker_id` out keeps the worker. For the other fields `null` is the same as missing.
+         *     The status is not changed here, and a finished or cancelled item cannot be edited (409).
+         */
+        WorkItemUpdate: {
+            /** Description */
+            description?: string | null;
+            kind?: components["schemas"]["WorkKind"] | null;
+            /** Quantity */
+            quantity?: number | null;
+            /** Unit Price Cents */
+            unit_price_cents?: number | null;
+            /** Worker Id */
+            worker_id?: string | null;
+        };
+        /**
+         * WorkKind
+         * @description The three totals of the paper form: labor (M.O.), parts (Ref.) and other workshops (T.O.T.).
+         * @enum {string}
+         */
+        WorkKind: "labor" | "part" | "outsourced";
+        /**
+         * WorkStatus
+         * @enum {string}
+         */
+        WorkStatus: "pending" | "in_progress" | "done" | "cancelled";
         /**
          * WorkerCreate
          * @description Blank phone or specialty is stored as no value.
@@ -3184,6 +3364,491 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    add_work_item_api_v1_orders__order_id__work_items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    update_work_item_api_v1_orders__order_id__work_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    change_work_item_status_api_v1_orders__order_id__work_items__item_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkItemStatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemOut"];
                 };
             };
             /** @description Not authenticated, or the session is no longer valid */

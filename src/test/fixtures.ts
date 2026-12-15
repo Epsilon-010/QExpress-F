@@ -6,6 +6,7 @@ import type {
   User,
   Vehicle,
   Worker,
+  WorkItem,
 } from '../shared/api/types.ts'
 
 export const admin1: User = {
@@ -105,6 +106,36 @@ export const damageMark2: DamageMark = {
   created_at: '2026-12-14T16:11:00Z',
 }
 
+export const workItem1: WorkItem = {
+  id: 'ccccccc1-cccc-4ccc-8ccc-ccccccccccc1',
+  kind: 'labor',
+  description: 'Change brake pads',
+  quantity: 1,
+  unit_price_cents: 125050,
+  total_cents: 125050,
+  status: 'pending',
+  worker_id: worker1.id,
+  worker_name: worker1.name,
+  position: 1,
+  cancel_reason: null,
+  created_at: '2026-12-14T16:20:00Z',
+}
+
+export const workItem2: WorkItem = {
+  id: 'ccccccc2-cccc-4ccc-8ccc-ccccccccccc2',
+  kind: 'part',
+  description: 'Brake pads',
+  quantity: 2,
+  unit_price_cents: 45000,
+  total_cents: 90000,
+  status: 'in_progress',
+  worker_id: null,
+  worker_name: null,
+  position: 2,
+  cancel_reason: null,
+  created_at: '2026-12-14T16:21:00Z',
+}
+
 export const order1: Order = {
   id: '77777777-7777-4777-8777-777777777777',
   folio_number: 12,
@@ -132,6 +163,8 @@ export const order1: Order = {
   notes: 'Check brakes',
   inventory: [{ concept_id: antennaConcept.id, present: true, note: 'Bent' }],
   damage_marks: [],
+  work_items: [],
+  totals: { parts_cents: 0, labor_cents: 0, outsourced_cents: 0, total_cents: 0 },
   status_history: [
     {
       id: '88888888-8888-4888-8888-888888888888',

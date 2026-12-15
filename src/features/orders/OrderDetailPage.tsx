@@ -12,6 +12,7 @@ import { BUTTON_SECONDARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { OrderDamage } from './OrderDamage.tsx'
 import { OrderInventory } from './OrderInventory.tsx'
+import { OrderWork } from './OrderWork.tsx'
 import { folioLabel, formatMoment, statusLabel } from './orderLabels.ts'
 import {
   RECEPTION_FIELDS,
@@ -51,7 +52,7 @@ const orderData = (order: Order): readonly [label: string, value: ReactNode][] =
   ['Notas', textOrDash(order.notes)],
 ]
 
-/** One service order: its reception data, the inventory and the damage of the vehicle and the steps it went through. */
+/** One service order: its reception data, the inventory and the damage of the vehicle, the requested work and the steps it went through. */
 export function OrderDetailPage() {
   const { orderId = '' } = useParams()
   const { state, reload } = useLoaded(orderId, () =>
@@ -135,6 +136,14 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
       <OrderInventory orderId={order.id} stored={order.inventory} editable={open} />
 
       <OrderDamage orderId={order.id} marks={order.damage_marks} editable={open} onChanged={onChanged} />
+
+      <OrderWork
+        orderId={order.id}
+        items={order.work_items}
+        totals={order.totals}
+        editable={open}
+        onChanged={onChanged}
+      />
 
       <section className="flex flex-col gap-3">
         <h2 id={timelineId} className={SECTION_TITLE}>
