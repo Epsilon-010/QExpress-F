@@ -135,7 +135,7 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
           <TextForm
             fields={RECEPTION_FIELDS}
             initialValues={stored}
-            validate={(values) => validateReceptionForm(values, stored)}
+            validate={(values) => validateReceptionForm(values, order)}
             saving={change.saving}
             onSubmit={(values) => void update(values)}
             onCancel={() => show(false)}

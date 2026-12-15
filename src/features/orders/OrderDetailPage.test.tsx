@@ -150,6 +150,33 @@ describe('order detail', () => {
     expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
   })
 
+  it('corrects the reception date, sent alone', async () => {
+    const { callsTo, user } = await openOrder(order1, { [UPDATE]: () => json(200, order1) })
+
+    await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
+    fireEvent.change(screen.getByLabelText('Ingreso'), { target: { value: '2026-12-01T08:30' } })
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument())
+    expect(callsTo(UPDATE).map((call) => call.body)).toEqual([
+      { received_at: new Date('2026-12-01T08:30').toISOString() },
+    ])
+  })
+
+  it('does not send a reception date the order does not admit', async () => {
+    const { callsTo, user } = await openOrder(order1)
+
+    await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
+    fireEvent.change(screen.getByLabelText('Ingreso'), { target: { value: '' } })
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('La fecha de ingreso no se puede quitar')
+
+    fireEvent.change(screen.getByLabelText('Ingreso'), { target: { value: '2999-01-01T08:30' } })
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getAllByRole('alert')[0]).toHaveTextContent('La fecha de ingreso no puede ser futura')
+    expect(callsTo(UPDATE)).toHaveLength(0)
+  })
+
   it('clears the fuel level and the optional texts with an empty value', async () => {
     const { callsTo, user } = await openOrder(order1, { [UPDATE]: () => json(200, order1) })
 
