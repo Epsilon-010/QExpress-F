@@ -112,11 +112,16 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
     <>
       <div className="flex items-center justify-between gap-4">
         <h1 className={PAGE_TITLE}>Orden {folioLabel(order.folio_number)}</h1>
-        {open && !editing ? (
-          <button type="button" onClick={() => show(true)} className={BUTTON_SECONDARY}>
-            Editar recepción
-          </button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to={`/orders/${order.id}/print`} className={BUTTON_SECONDARY}>
+            Imprimir orden
+          </Link>
+          {open && !editing ? (
+            <button type="button" onClick={() => show(true)} className={BUTTON_SECONDARY}>
+              Editar recepción
+            </button>
+          ) : null}
+        </div>
       </div>
       {user.role === 'admin' ? (
         <Link to={`/audit?order=${order.id}`} className={`${LINK} self-start`}>

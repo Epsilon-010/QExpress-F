@@ -30,7 +30,7 @@ interface WorkItemsTableProps {
 
 /**
  * The requested work of an order with its three totals and their sum. Read only: it shows what it
- * is given, so the order page and the printed order can share it.
+ * is given, and the screen that edits adds its buttons.
  */
 export function WorkItemsTable({ items, totals, renderActions }: WorkItemsTableProps) {
   return (
