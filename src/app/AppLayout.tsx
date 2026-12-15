@@ -16,6 +16,7 @@ const LOGOUT_ERROR_MESSAGE = 'No se pudo cerrar la sesión. Intenta de nuevo.'
 /** The screens every signed-in user can open, in the order of the navigation. */
 const SCREENS: readonly { path: string; label: string }[] = [
   { path: '/', label: 'Inicio' },
+  { path: '/orders', label: 'Órdenes' },
   { path: '/customers', label: 'Clientes' },
   { path: '/vehicles', label: 'Vehículos' },
   { path: '/workers', label: 'Trabajadores' },

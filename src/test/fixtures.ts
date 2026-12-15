@@ -1,4 +1,4 @@
-import type { Customer, User, Vehicle, Worker } from '../shared/api/types.ts'
+import type { Customer, InventoryConcept, Order, User, Vehicle, Worker } from '../shared/api/types.ts'
 
 export const admin1: User = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -48,4 +48,71 @@ export const vehicle1: Vehicle = {
   vin: '1HGCM82633A004352',
   engine_number: 'ENG001',
   created_at: '2026-12-14T14:00:00Z',
+}
+
+export const antennaConcept: InventoryConcept = {
+  id: 'aaaaaaa1-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+  section: 'exterior',
+  subsection: null,
+  name: 'Antena',
+  value_type: 'yes_no',
+  position: 1,
+}
+
+export const matsConcept: InventoryConcept = {
+  id: 'aaaaaaa2-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+  section: 'interior',
+  subsection: 'mats',
+  name: 'Tapetes de hule',
+  value_type: 'yes_no',
+  position: 2,
+}
+
+export const otherConcept: InventoryConcept = {
+  id: 'aaaaaaa3-aaaa-4aaa-8aaa-aaaaaaaaaaa3',
+  section: 'accessory',
+  subsection: null,
+  name: 'Otras',
+  value_type: 'text',
+  position: 3,
+}
+
+export const order1: Order = {
+  id: '77777777-7777-4777-8777-777777777777',
+  folio_number: 12,
+  status: 'received',
+  customer: { id: customer1.id, name: customer1.name, phone: customer1.phone },
+  vehicle: {
+    id: vehicle1.id,
+    brand: vehicle1.brand,
+    model: vehicle1.model,
+    type: vehicle1.type,
+    color: vehicle1.color,
+    plates: vehicle1.plates,
+    vin: vehicle1.vin,
+  },
+  advisor_id: staff1.id,
+  advisor_name: staff1.name,
+  received_at: '2026-12-14T16:00:00Z',
+  promised_at: '2026-12-16T18:00:00Z',
+  delivered_at: null,
+  odometer_km: 45200,
+  fuel_level: '1/2',
+  tower: 'T1',
+  color_tag: 'Red',
+  notify_phone: '555 444 5566',
+  notes: 'Check brakes',
+  inventory: [{ concept_id: antennaConcept.id, present: true, note: 'Bent' }],
+  status_history: [
+    {
+      id: '88888888-8888-4888-8888-888888888888',
+      from_status: null,
+      to_status: 'received',
+      changed_at: '2026-12-14T16:00:00Z',
+      changed_by: staff1.id,
+      changed_by_name: staff1.name,
+      note: null,
+    },
+  ],
+  created_at: '2026-12-14T16:00:05Z',
 }

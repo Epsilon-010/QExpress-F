@@ -105,6 +105,7 @@ describe('app layout', () => {
     expect(header.getByRole('link', { name: 'Usuarios' })).toHaveAttribute('href', '/users')
     expect(header.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Inicio',
+      'Órdenes',
       'Clientes',
       'Vehículos',
       'Trabajadores',

@@ -3,7 +3,7 @@ import { ERROR_TEXT, FIELD_LABEL, INPUT } from './styles.ts'
 
 interface TextFieldProps {
   label: string
-  type: 'text' | 'email' | 'password'
+  type: 'text' | 'email' | 'password' | 'datetime-local'
   value: string
   onChange: (value: string) => void
   autoComplete: string
