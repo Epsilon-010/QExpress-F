@@ -32,9 +32,9 @@ export function workStatusLabel(status: WorkStatus): string {
   return WORK_STATUSES.find((known) => known.value === status)?.label ?? status
 }
 
-/** A finished or cancelled item is final: the backend refuses every change on it. */
-export function isFinal(status: WorkStatus): boolean {
-  return status === 'done' || status === 'cancelled'
+/** Work still to be done: only then can its data be edited, and the vehicle is not delivered while there is any. */
+export function isUnfinished(status: WorkStatus): boolean {
+  return status === 'pending' || status === 'in_progress'
 }
 
 // The same limits the backend enforces.

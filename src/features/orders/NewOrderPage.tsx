@@ -13,7 +13,7 @@ import { FIELD_LABEL, LINK, PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/st
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_RECEPTION_FORM,
-  RECEPTION_FIELDS,
+  NEW_RECEPTION_FIELDS,
   type ReceptionFormValues,
   receptionBody,
   validateReceptionForm,
@@ -183,9 +183,9 @@ function ReceptionOf({ customer }: { customer: Customer }) {
           <ErrorAlert message={vehicleMissing ? VEHICLE_REQUIRED_MESSAGE : change.error} />
           <h2 className={SECTION_TITLE}>Recepción</h2>
           <TextForm
-            fields={RECEPTION_FIELDS}
+            fields={NEW_RECEPTION_FIELDS}
             initialValues={EMPTY_RECEPTION_FORM}
-            validate={validateReceptionForm}
+            validate={(values) => validateReceptionForm(values)}
             saving={change.saving}
             onSubmit={(values) => void create(values)}
             onCancel={() => void navigate('/orders')}

@@ -1,9 +1,11 @@
 import type { FuelLevel, Order, OrderUpdate, PaymentMethod } from '../../shared/api/types.ts'
 import { maxLengthError, onlyErrors, phoneError } from '../../shared/ui/fieldRules.ts'
 import type { TextFormField } from '../../shared/ui/TextForm.tsx'
+import { firstNotice } from './noticeRules.ts'
 import { PAYMENT_METHODS, typedMoment } from './orderLabels.ts'
 
 type ReceptionField =
+  | 'received_at'
   | 'promised_at'
   | 'odometer_km'
   | 'fuel_level'
@@ -31,7 +33,13 @@ const PAYMENT_CHOICES: readonly { value: PaymentMethod | ''; label: string }[] =
   ...PAYMENT_METHODS,
 ]
 
-export const RECEPTION_FIELDS: readonly TextFormField<ReceptionField>[] = [
+const RECEIVED_AT: TextFormField<ReceptionField> = {
+  key: 'received_at',
+  label: 'Ingreso',
+  type: 'datetime-local',
+}
+
+const OTHER_FIELDS: readonly TextFormField<ReceptionField>[] = [
   { key: 'promised_at', label: 'Entrega prometida', type: 'datetime-local', hint: 'Opcional.' },
   { key: 'odometer_km', label: 'Kilometraje', hint: 'Opcional. Solo números.' },
   {
@@ -46,7 +54,17 @@ export const RECEPTION_FIELDS: readonly TextFormField<ReceptionField>[] = [
   { key: 'notes', label: 'Notas', hint: 'Opcional.' },
 ]
 
+/** The fields of an order that exists: its reception date can be corrected, not removed. */
+export const RECEPTION_FIELDS = [RECEIVED_AT, ...OTHER_FIELDS]
+
+/** The fields of a new order. Without a reception date the backend dates it, with its own clock. */
+export const NEW_RECEPTION_FIELDS = [
+  { ...RECEIVED_AT, hint: 'Opcional. Vacía significa ahora.' },
+  ...OTHER_FIELDS,
+]
+
 export const EMPTY_RECEPTION_FORM: ReceptionFormValues = {
+  received_at: '',
   promised_at: '',
   odometer_km: '',
   fuel_level: '',
@@ -68,6 +86,7 @@ function localInputValue(moment: string): string {
 
 export function receptionFormValues(order: Order): ReceptionFormValues {
   return {
+    received_at: localInputValue(order.received_at),
     promised_at: order.promised_at === null ? '' : localInputValue(order.promised_at),
     odometer_km: order.odometer_km === null ? '' : String(order.odometer_km),
     fuel_level: order.fuel_level ?? '',
@@ -86,19 +105,47 @@ function odometerError(value: string, wasSet: boolean): string | undefined {
     : 'El kilometraje debe ser un número entero de hasta 7 dígitos'
 }
 
+/** A reception date that was written or changed: never in the future nor after what was recorded later. */
+function receivedError(value: string, order: Order | null, now: number): string | undefined {
+  if (value === '') return order === null ? undefined : 'La fecha de ingreso no se puede quitar'
+  const received = Date.parse(value)
+  if (received > now) return 'La fecha de ingreso no puede ser futura'
+  // The first step of the timeline is the reception itself: it has no previous status.
+  if (
+    order?.status_history.some((step) => step.from_status !== null && Date.parse(step.changed_at) < received)
+  ) {
+    return 'La fecha de ingreso no puede ser posterior al primer cambio de estado'
+  }
+  const notice = firstNotice(order?.notifications ?? [])
+  return notice && Date.parse(notice.notified_at) < received
+    ? 'La fecha de ingreso no puede ser posterior al primer aviso al cliente'
+    : undefined
+}
+
+function promisedError(
+  { promised_at, received_at }: ReceptionFormValues,
+  wasSet: boolean,
+): string | undefined {
+  if (promised_at === '') return wasSet ? 'La entrega prometida no se puede quitar' : undefined
+  return received_at !== '' && Date.parse(promised_at) < Date.parse(received_at)
+    ? 'La entrega prometida no puede ser anterior al ingreso'
+    : undefined
+}
+
 /**
- * `stored` holds the values the order already has: the backend lets the promised date and the
- * odometer change but not go back to empty.
+ * `order` is the one being edited, or null for a new one: the backend lets its dates and its odometer
+ * change but not go back to empty, and does not question a reception date that stays as it was.
  */
 export function validateReceptionForm(
   values: ReceptionFormValues,
-  stored: ReceptionFormValues = EMPTY_RECEPTION_FORM,
+  order: Order | null = null,
+  now: number = Date.now(),
 ) {
+  const stored = order === null ? EMPTY_RECEPTION_FORM : receptionFormValues(order)
   return onlyErrors({
-    promised_at:
-      stored.promised_at !== '' && values.promised_at === ''
-        ? 'La entrega prometida no se puede quitar'
-        : undefined,
+    received_at:
+      values.received_at === stored.received_at ? undefined : receivedError(values.received_at, order, now),
+    promised_at: promisedError(values, stored.promised_at !== ''),
     odometer_km: odometerError(values.odometer_km, stored.odometer_km !== ''),
     fuel_level: undefined,
     tower: maxLengthError(values.tower, TOWER_MAX),
@@ -109,10 +156,11 @@ export function validateReceptionForm(
   })
 }
 
-/** The typed fields as the backend takes them: the date with its time zone, the odometer as a number and the choices as their values. */
+/** The typed fields as the backend takes them: the dates with their time zone, the odometer as a number and the choices as their values. */
 export function receptionBody(typed: Partial<ReceptionFormValues>): OrderUpdate {
-  const { promised_at, odometer_km, fuel_level, payment_method, ...text } = typed
+  const { received_at, promised_at, odometer_km, fuel_level, payment_method, ...text } = typed
   const body: OrderUpdate = { ...text }
+  if (received_at !== undefined) body.received_at = typedMoment(received_at)
   if (promised_at !== undefined) body.promised_at = typedMoment(promised_at)
   if (odometer_km !== undefined) body.odometer_km = Number(odometer_km)
   const level = FUEL_CHOICES.find((choice) => choice === fuel_level)

@@ -117,6 +117,34 @@ describe('api client session refresh', () => {
     expect(ended).toHaveBeenCalledTimes(1)
   })
 
+  it.each([
+    [429, 'Too many attempts; try again later'],
+    [503, 'The system is busy; try again in a moment'],
+    [500, 'Internal Server Error'],
+  ])(
+    'keeps the session when the refresh answers %i, and gives that answer to every caller',
+    async (status, detail) => {
+      const ended = vi.fn<() => void>()
+      const unsubscribe = onSessionEnded(ended)
+      const { callsTo } = stubApi({
+        'GET /api/v1/users': unauthenticated,
+        'GET /api/v1/workers': unauthenticated,
+        'POST /api/v1/auth/refresh': () => problem(status, detail),
+      })
+
+      const answers = await Promise.all([api.GET('/api/v1/users'), api.GET('/api/v1/workers')])
+      unsubscribe()
+
+      for (const { response, error } of answers) {
+        expect(response.status).toBe(status)
+        expect(error?.detail).toBe(detail)
+      }
+      expect(ended).not.toHaveBeenCalled()
+      expect(callsTo('POST /api/v1/auth/refresh')).toHaveLength(1)
+      expect(callsTo('GET /api/v1/users')).toHaveLength(1)
+    },
+  )
+
   it('stops notifying a listener that unsubscribed', async () => {
     const ended = vi.fn<() => void>()
     onSessionEnded(ended)()

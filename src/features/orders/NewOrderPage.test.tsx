@@ -90,6 +90,39 @@ describe('new order', () => {
     ])
   })
 
+  it('sends the reception date only when one was written', async () => {
+    const { callsTo } = stubApi({ ...receptionOf(vehicle1), ...afterCreating })
+    const { user } = renderApp(NEW_FOR_CUSTOMER)
+
+    const date = await screen.findByLabelText('Ingreso')
+    expect(date).toHaveValue('')
+    expect(date).toHaveAccessibleDescription('Opcional. Vacía significa ahora.')
+    fireEvent.change(date, { target: { value: '2026-12-01T08:30' } })
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
+    expect(callsTo(CREATE).map((call) => call.body)).toEqual([
+      {
+        customer_id: customer1.id,
+        vehicle_id: vehicle1.id,
+        received_at: new Date('2026-12-01T08:30').toISOString(),
+      },
+    ])
+  })
+
+  it('says that the vehicle already has an open order', async () => {
+    stubApi({
+      ...receptionOf(vehicle1),
+      [CREATE]: () => problem(409, 'That vehicle already has an open order'),
+    })
+    const { user } = renderApp(NEW_FOR_CUSTOMER)
+
+    await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ese vehículo ya tiene una orden abierta')
+  })
+
   it('asks for the vehicle when the customer has several and none is chosen', async () => {
     const { callsTo } = stubApi(receptionOf(vehicle1, vehicle2))
     const { user } = renderApp(NEW_FOR_CUSTOMER)

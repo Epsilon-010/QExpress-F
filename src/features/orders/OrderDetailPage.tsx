@@ -27,6 +27,7 @@ import {
   receptionFormValues,
   validateReceptionForm,
 } from './receptionFormRules.ts'
+import { isUnfinished } from './workItemRules.ts'
 
 const orderData = (order: Order): readonly [label: string, value: ReactNode][] => [
   ['Estado', statusLabel(order.status)],
@@ -132,7 +133,7 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
           <TextForm
             fields={RECEPTION_FIELDS}
             initialValues={stored}
-            validate={(values) => validateReceptionForm(values, stored)}
+            validate={(values) => validateReceptionForm(values, order)}
             saving={change.saving}
             onSubmit={(values) => void update(values)}
             onCancel={() => show(false)}
@@ -141,7 +142,12 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
       ) : null}
       <ErrorAlert message={change.error} />
 
-      <OrderStatusPanel orderId={order.id} status={order.status} onChanged={onChanged} />
+      <OrderStatusPanel
+        orderId={order.id}
+        status={order.status}
+        unfinishedWork={order.work_items.some((item) => isUnfinished(item.status))}
+        onChanged={onChanged}
+      />
 
       <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
 
@@ -176,7 +182,7 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
 
       <OrderPayments
         orderId={order.id}
-        takesPayments={order.status !== 'cancelled'}
+        status={order.status}
         agreedMethod={order.payment_method}
         payments={order.payments}
         balance={order.balance}

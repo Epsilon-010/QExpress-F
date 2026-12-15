@@ -177,7 +177,10 @@ export interface paths {
         };
         /**
          * List Orders
-         * @description Orders, the most recently received first. `q` is a folio number, part of the customer's name or of the plates.
+         * @description Orders, the most recently received first.
+         *
+         *     `q` is a folio (`8`, `G8` or `G-8`), part of the name of the customer or part of the plates, as the
+         *     listing shows them: a closed order is found by the customer and the vehicle it was closed with.
          */
         get: operations["list_orders_api_v1_orders_get"];
         put?: never;
@@ -297,6 +300,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{order_id}/notifications/{notification_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Notification
+         * @description Cancel a notice written down by mistake, with the reason. It stays listed and no longer counts.
+         *
+         *     Without any other notice a `notified` order goes back to `finished`.
+         */
+        post: operations["cancel_notification_api_v1_orders__order_id__notifications__notification_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{order_id}/payments": {
         parameters: {
             query?: never;
@@ -308,7 +333,7 @@ export interface paths {
         put?: never;
         /**
          * Add Payment
-         * @description Receive money for the order. The caller is who received it.
+         * @description Receive money for the order. The caller is who received it. A repeated `request_id` charges once.
          */
         post: operations["add_payment_api_v1_orders__order_id__payments_post"];
         delete?: never;
@@ -428,7 +453,7 @@ export interface paths {
         put?: never;
         /**
          * Change Work Item Status
-         * @description Move a work item forward, or cancel it with a reason. `done` and `cancelled` are final.
+         * @description Move a work item forward, reopen a `done` one, or cancel it with a reason. `cancelled` is final.
          */
         post: operations["change_work_item_status_api_v1_orders__order_id__work_items__item_id__status_post"];
         delete?: never;
@@ -650,7 +675,7 @@ export interface components {
          *
          *     `work_cents` is the total of the work, `charged_cents` adds the storage to it, `paid_cents`
          *     adds the payments that are not cancelled and `due_cents` is what is left: negative when the
-         *     customer paid more.
+         *     customer paid more. A cancelled order charges no work and no storage, so what was paid is owed back.
          */
         BalanceOut: {
             /** Charged Cents */
@@ -713,8 +738,13 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** CustomerSummary */
+        /**
+         * CustomerSummary
+         * @description The customer of an order: as it is now while the order is open, as it was when it was closed after that.
+         */
         CustomerSummary: {
+            /** Address */
+            address: string | null;
             /**
              * Id
              * Format: uuid
@@ -724,6 +754,10 @@ export interface components {
             name: string;
             /** Phone */
             phone: string;
+            /** Postal Code */
+            postal_code: string | null;
+            /** Rfc */
+            rfc: string | null;
         };
         /**
          * CustomerUpdate
@@ -886,6 +920,14 @@ export interface components {
             password: string;
         };
         /**
+         * NotificationCancel
+         * @description Why the notice is cancelled. A notice is cancelled once (409 after that) and never deleted.
+         */
+        NotificationCancel: {
+            /** Reason */
+            reason: string;
+        };
+        /**
          * NotificationChannel
          * @enum {string}
          */
@@ -896,7 +938,7 @@ export interface components {
          *
          *     `phone` is the phone to notify of the order, or the customer's, when missing. `notified_at` is
          *     now when missing; it cannot be before the reception nor in the future (409). An order holds a
-         *     limited number of notices (409 beyond it).
+         *     limited number of notices, cancelled ones included (409 beyond it).
          */
         NotificationCreate: {
             channel: components["schemas"]["NotificationChannel"];
@@ -905,8 +947,15 @@ export interface components {
             /** Phone */
             phone?: string | null;
         };
-        /** NotificationOut */
+        /**
+         * NotificationOut
+         * @description `cancelled_at` and `cancel_reason` come together, only on a cancelled notice.
+         */
         NotificationOut: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
             channel: components["schemas"]["NotificationChannel"];
             /**
              * Id
@@ -932,8 +981,10 @@ export interface components {
          * OrderCreate
          * @description The reception of a vehicle. The advisor is the signed-in user and the folio is assigned by the system.
          *
-         *     `received_at` is now when missing; `promised_at` cannot be before it (409). Dates carry their time zone.
-         *     Blank optional text is stored as no value. The vehicle has to belong to the customer.
+         *     `received_at` is now when missing and cannot be in the future (409); `promised_at` cannot be before
+         *     it (409). Dates carry their time zone.
+         *     Blank optional text is stored as no value. The vehicle has to belong to the customer and cannot have
+         *     another order that is neither delivered nor cancelled (409).
          */
         OrderCreate: {
             /** Color Tag */
@@ -1075,8 +1126,9 @@ export interface components {
          * OrderStatusChange
          * @description Among `received`, `diagnosing`, `awaiting_approval`, `in_progress` and `finished` an order
          *     moves to any other of them, forward or back. `delivered` is reached only from `finished` or
-         *     `notified`, and `notified` only by recording a notice, never here. An order that is not
-         *     delivered is cancelled with a `note`, which is the reason. `delivered` and `cancelled` are final.
+         *     `notified`, once no work item is `pending` or `in_progress` (409), and `notified` only by
+         *     recording a notice, never here. An order that is not delivered is cancelled with a `note`,
+         *     which is the reason. `delivered` and `cancelled` are final.
          *
          *     Any move may carry a `note`. A move that is not allowed and a cancellation without note are a 409.
          */
@@ -1107,8 +1159,10 @@ export interface components {
          *
          *     An empty string clears the fuel level, the tower, the color tag, the phone to notify, the notes
          *     or the payment method.
-         *     The promised date and the odometer can be changed but not cleared; a promised date before the
-         *     reception is a 409.
+         *     The dates and the odometer can be changed but not cleared; a promised date before the reception is
+         *     a 409. So is a reception in the future, after the first change of status or the first notice that
+         *     stands, or more than 30 days after a payment that stands. The first step of the timeline moves with
+         *     the reception.
          */
         OrderUpdate: {
             /** Color Tag */
@@ -1125,6 +1179,8 @@ export interface components {
             payment_method?: ("cash" | "card" | "transfer" | "other" | "") | null;
             /** Promised At */
             promised_at?: string | null;
+            /** Received At */
+            received_at?: string | null;
             /** Tower */
             tower?: string | null;
         };
@@ -1140,8 +1196,14 @@ export interface components {
          * PaymentCreate
          * @description Money received for the order, in whole cents. A cancelled order takes no payments (409).
          *
-         *     `paid_at` is now when missing and cannot be in the future (409). An order holds a limited
-         *     number of payments, cancelled ones included (409 beyond it).
+         *     Once the order is `finished`, `notified` or `delivered` the amount cannot be more than
+         *     `balance.due_cents` (409); before that it is an advance of any amount. `paid_at` is now when
+         *     missing; it cannot be in the future nor more than 30 days before the reception (409). An order
+         *     holds a limited number of payments, cancelled ones included (409 beyond it).
+         *
+         *     `request_id` is an id the caller makes up for this payment. Sending the same request again
+         *     answers like the first time and takes no second payment; the same id with other data, or on
+         *     another order, is a 409.
          */
         PaymentCreate: {
             /** Amount Cents */
@@ -1149,6 +1211,8 @@ export interface components {
             method: components["schemas"]["PaymentMethod"];
             /** Paid At */
             paid_at?: string | null;
+            /** Request Id */
+            request_id?: string | null;
         };
         /**
          * PaymentMethod
@@ -1224,9 +1288,9 @@ export interface components {
          * StorageOut
          * @description The storage of a vehicle that is not picked up, computed on every read and never stored.
          *
-         *     `free_until` is three days after the first notice (null without a notice). Each day that
+         *     `free_until` is three days after the first notice that is not cancelled (null without one). Each day that
          *     starts after it is charged, up to the delivery, the cancellation or, for a vehicle still in
-         *     the workshop, now.
+         *     the workshop, now. A cancelled order shows its storage and is not charged for it: see `balance`.
          */
         StorageOut: {
             /** Days Charged */
@@ -1441,12 +1505,17 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** VehicleSummary */
+        /**
+         * VehicleSummary
+         * @description The vehicle of an order: as it is now while the order is open, as it was when it was closed after that.
+         */
         VehicleSummary: {
             /** Brand */
             brand: string;
             /** Color */
             color: string | null;
+            /** Engine Number */
+            engine_number: string | null;
             /**
              * Id
              * Format: uuid
@@ -1465,7 +1534,8 @@ export interface components {
          * VehicleUpdate
          * @description Send only the fields to change; a missing or null field is left as it is.
          *
-         *     An empty string clears the type, the color, the plates, the VIN or the engine number.
+         *     An empty string clears the type, the color, the plates, the VIN or the engine number. The owner
+         *     (`customer_id`) cannot change while the vehicle has an order neither delivered nor cancelled (409).
          */
         VehicleUpdate: {
             /** Brand */
@@ -1543,11 +1613,11 @@ export interface components {
         };
         /**
          * WorkItemStatusChange
-         * @description Work moves forward only: `pending` to `in_progress` to `done`, or `pending` straight to `done`.
+         * @description Work moves forward: `pending` to `in_progress` to `done`, or `pending` straight to `done`.
          *
-         *     A `pending` or `in_progress` item is cancelled with a `reason`, which only a cancellation takes.
-         *     `done` and `cancelled` are final. A move that is not allowed, a cancellation without reason and
-         *     a reason without cancellation are a 409.
+         *     A `done` item is reopened by moving it back to `in_progress`. Any item that is not cancelled is
+         *     cancelled with a `reason`, which only a cancellation takes; `cancelled` is final. A move that is
+         *     not allowed, a cancellation without reason and a reason without cancellation are a 409.
          */
         WorkItemStatusChange: {
             /** Reason */
@@ -4100,6 +4170,168 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    cancel_notification_api_v1_orders__order_id__notifications__notification_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                notification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -70,6 +70,8 @@ describe('the changes of an audit entry', () => {
     ['order_damage_mark', 'damage_type', 'dent', 'Tipo de daño: Golpe'],
     ['order_damage_mark', 'x', 0.256, 'Posición horizontal: 26 %'],
     ['order_notification', 'channel', 'call', 'Medio: Llamada'],
+    ['order_notification', 'cancelled_at', MOMENT, `Fecha de la cancelación: ${formatMoment(MOMENT)}`],
+    ['order_notification', 'cancel_reason', 'Wrong phone', 'Motivo de la cancelación: Wrong phone'],
     ['payment', 'method', 'cash', 'Forma de pago: Efectivo'],
     ['payment', 'amount_cents', 100, `Monto: ${formatCents(100)}`],
     ['order_inventory', `${CONCEPT}.present`, true, 'Antena: Sí'],

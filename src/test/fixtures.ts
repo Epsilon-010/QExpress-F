@@ -147,6 +147,8 @@ export const notification1: Notice = {
   notified_at: '2026-12-15T17:00:00Z',
   notified_by: staff1.id,
   notified_by_name: staff1.name,
+  cancelled_at: null,
+  cancel_reason: null,
 }
 
 export const payment1: Payment = {
@@ -175,7 +177,14 @@ export const order1: Order = {
   id: '77777777-7777-4777-8777-777777777777',
   folio_number: 12,
   status: 'received',
-  customer: { id: customer1.id, name: customer1.name, phone: customer1.phone },
+  customer: {
+    id: customer1.id,
+    name: customer1.name,
+    phone: customer1.phone,
+    address: customer1.address,
+    postal_code: customer1.postal_code,
+    rfc: customer1.rfc,
+  },
   vehicle: {
     id: vehicle1.id,
     brand: vehicle1.brand,
@@ -184,6 +193,7 @@ export const order1: Order = {
     color: vehicle1.color,
     plates: vehicle1.plates,
     vin: vehicle1.vin,
+    engine_number: vehicle1.engine_number,
   },
   advisor_id: staff1.id,
   advisor_name: staff1.name,

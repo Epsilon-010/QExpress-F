@@ -1,10 +1,12 @@
 import createClient from 'openapi-fetch'
 import type { paths } from './schema.d.ts'
 
+const REFRESH_PATH = '/api/v1/auth/refresh' satisfies keyof paths
+
 /** A 401 from these routes is their own answer, never a reason to refresh the session. */
 const NO_REFRESH_PATHS: ReadonlySet<string> = new Set([
   '/api/v1/auth/login',
-  '/api/v1/auth/refresh',
+  REFRESH_PATH,
   '/api/v1/auth/logout',
 ])
 
@@ -18,19 +20,26 @@ export function onSessionEnded(listener: () => void): () => void {
   }
 }
 
-let refreshInFlight: Promise<boolean> | null = null
+/** The server could not answer for now (too many requests, or busy or failing): it says nothing about the session. */
+export function isTemporaryFailure(status: number): boolean {
+  return status === 429 || status >= 500
+}
+
+let refreshInFlight: Promise<Response | null> | null = null
 
 /**
  * A refresh token works exactly once, so two refresh calls at the same time would log the user out.
- * Every caller that arrives while a refresh is running shares its promise.
+ * Every caller that arrives while a refresh is running shares its promise, so its body is only read
+ * from a copy. Resolves to null when the server cannot be reached.
  */
-function refreshSession(): Promise<boolean> {
-  refreshInFlight ??= api
-    .POST('/api/v1/auth/refresh')
-    .then(
-      ({ response }) => response.ok,
-      () => false,
-    )
+function refreshSession(): Promise<Response | null> {
+  const request = new Request(new URL(REFRESH_PATH, window.location.origin), {
+    method: 'POST',
+    credentials: 'same-origin',
+  })
+  refreshInFlight ??= globalThis
+    .fetch(request)
+    .catch(() => null)
     .finally(() => {
       refreshInFlight = null
     })
@@ -43,7 +52,10 @@ async function fetchWithSession(request: Request): Promise<Response> {
   const response = await globalThis.fetch(request)
   if (response.status !== 401 || NO_REFRESH_PATHS.has(new URL(request.url).pathname)) return response
 
-  if (await refreshSession()) return globalThis.fetch(retry)
+  const refreshed = await refreshSession()
+  if (refreshed?.ok) return globalThis.fetch(retry)
+  // The session may still be good: the caller gets the reason and can try again.
+  if (refreshed && isTemporaryFailure(refreshed.status)) return refreshed.clone()
 
   for (const listener of sessionEndedListeners) listener()
   return response

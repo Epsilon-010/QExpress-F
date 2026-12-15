@@ -1,26 +1,41 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import { api, onSessionEnded } from '../../shared/api/client.ts'
+import { api, isTemporaryFailure, onSessionEnded } from '../../shared/api/client.ts'
+import { problemMessage } from '../../shared/api/problemMessage.ts'
 import type { User } from '../../shared/api/types.ts'
 import { type LoginOutcome, loginFailure } from './loginOutcome.ts'
 import { type Session, SessionContext, type SessionState } from './sessionContext.ts'
 
 const ANONYMOUS: SessionState = { status: 'anonymous' }
 
+/** Asks the server who is signed in. */
+async function readSession(): Promise<SessionState> {
+  try {
+    const { data, error, response } = await api.GET('/api/v1/auth/me')
+    if (data) return { status: 'authenticated', user: data }
+    return isTemporaryFailure(response.status)
+      ? { status: 'unavailable', message: problemMessage(error) }
+      : ANONYMOUS
+  } catch {
+    return ANONYMOUS
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: 'loading' })
 
   useEffect(() => {
     let active = true
-    void api
-      .GET('/api/v1/auth/me')
-      .then(({ data }): SessionState => (data ? { status: 'authenticated', user: data } : ANONYMOUS))
-      .catch(() => ANONYMOUS)
-      .then((next) => {
-        if (active) setState(next)
-      })
+    void readSession().then((next) => {
+      if (active) setState(next)
+    })
     return () => {
       active = false
     }
+  }, [])
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' })
+    void readSession().then(setState)
   }, [])
 
   useEffect(() => onSessionEnded(() => setState(ANONYMOUS)), [])
@@ -54,8 +69,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const session = useMemo<Session>(
-    () => ({ ...state, login, logout, updateUser }),
-    [state, login, logout, updateUser],
+    () => ({ ...state, retry, login, logout, updateUser }),
+    [state, retry, login, logout, updateUser],
   )
 
   return <SessionContext value={session}>{children}</SessionContext>

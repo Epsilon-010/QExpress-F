@@ -1,4 +1,5 @@
 import type { DamageView, InventoryConcept, InventoryItem, Order } from '../../shared/api/types.ts'
+import { firstNotice } from './noticeRules.ts'
 
 type Section = InventoryConcept['section']
 type Subsection = NonNullable<InventoryConcept['subsection']>
@@ -68,11 +69,9 @@ export function printedTime(moment: string | null): string {
   return moment === null ? '' : TIME.format(new Date(moment))
 }
 
-/** The first notice given, the one the storage fee counts from; before it, only the phone to call. */
+/** The first notice that stands; before it, only the phone to call. */
 export function noticeOf(order: Order): { date: string; phone: string } {
-  const [first] = order.notifications.toSorted(
-    (one, other) => Date.parse(one.notified_at) - Date.parse(other.notified_at),
-  )
+  const first = firstNotice(order.notifications)
   return {
     date: printedDate(first?.notified_at ?? null),
     phone: first?.phone ?? order.notify_phone ?? order.customer.phone,

@@ -51,6 +51,20 @@ describe('printed notice', () => {
     })
   })
 
+  it('leaves the cancelled notices out', () => {
+    const cancelled = { ...notification1, cancelled_at: '2026-12-15T17:30:00Z', cancel_reason: 'Wrong phone' }
+    const standing = { ...notification1, id: 'standing', notified_at: '2026-12-16T17:00:00Z', phone: '555 1' }
+
+    expect(noticeOf({ ...order1, notifications: [cancelled, standing] })).toEqual({
+      date: printedDate(standing.notified_at),
+      phone: '555 1',
+    })
+    expect(noticeOf({ ...order1, notifications: [cancelled] })).toEqual({
+      date: '',
+      phone: order1.notify_phone,
+    })
+  })
+
   it('has no date yet and the phone to call when nobody was told', () => {
     expect(noticeOf(order1)).toEqual({ date: '', phone: order1.notify_phone })
     expect(noticeOf({ ...order1, notify_phone: null })).toEqual({ date: '', phone: order1.customer.phone })

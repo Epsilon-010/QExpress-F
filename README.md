@@ -38,7 +38,12 @@ turn an RFC 9457 answer into the Spanish message of `problemMessage`. Forms made
 `TextForm` with a rules file per feature (`*FormRules.ts`): an edit sends only the fields that changed, and an
 emptied optional field is sent as `""` so the backend clears it.
 
+Each payment carries a `request_id` made by `newRequestId`: the form keeps it while the same payment is sent again, so
+a retry after a lost answer does not charge twice, and takes a new one when the amount, the method or the date changes.
+
 ## Printed order
+
+The customer and the vehicle are printed from the order, which keeps them as they were once it is closed.
 
 `OrderPaper.tsx` copies the paper form of the workshop: its blocks, its texts and the rows of the inventory, which
 come from the catalog by position. What an order does not have stays blank, to be written by hand; internal notes and
@@ -53,7 +58,8 @@ They end up in the built files, so anyone who can open the app can read them.
 The session lives in httpOnly cookies, so the app never reads a token. `src/shared/api/client.ts` is the only
 HTTP client: after a 401 it calls `POST /api/v1/auth/refresh` once (one shared call for every request that failed
 at the same time, because a refresh token works exactly once) and repeats the request. When the refresh is
-rejected, the session provider in `src/features/auth/` returns the app to the login page.
+rejected, the session provider in `src/features/auth/` returns the app to the login page. A 429 or a 5xx does not
+end the session: the request that failed gets that answer, and at startup the app shows the reason with a retry button.
 
 Logging out ends the session on the screen only when the server confirms it (or answers 401: there was no
 session left). Any other failure keeps the user signed in and shows an error, because the cookies are still valid.

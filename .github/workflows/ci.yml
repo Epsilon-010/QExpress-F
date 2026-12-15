@@ -24,3 +24,5 @@ jobs:
       - run: npm ci
       - name: Quality gate (format, API types, typecheck, lint, knip, tests with coverage, build)
         run: npm run check
+      - name: Known vulnerabilities in what reaches the browser
+        run: npm audit --omit=dev

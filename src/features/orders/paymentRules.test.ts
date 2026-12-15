@@ -5,10 +5,20 @@ import {
   newPaymentBody,
   newPaymentForm,
   parseAmount,
-  PAYMENT_FIELDS,
+  paymentFields,
+  paymentLimit,
   validatePaymentForm,
 } from './paymentRules.ts'
+import type { OrderBalance } from '../../shared/api/types.ts'
 import { priceText } from './workItemRules.ts'
+
+const owed: OrderBalance = {
+  work_cents: 100000,
+  storage_cents: 0,
+  charged_cents: 100000,
+  paid_cents: 60000,
+  due_cents: 40000,
+}
 
 const MAX_CENTS = 9_999_999_999
 
@@ -58,8 +68,8 @@ describe('typed amount of a payment', () => {
 describe('payment form', () => {
   const valid = { method: 'cash', amount: '1250.50', paid_at: '' }
 
-  it('offers the four methods, the amount and an optional date', () => {
-    expect(PAYMENT_FIELDS).toEqual([
+  it('offers the four methods, the amount with what is owed and an optional date', () => {
+    expect(paymentFields(owed)).toEqual([
       {
         key: 'method',
         label: 'Forma de pago',
@@ -70,7 +80,7 @@ describe('payment form', () => {
           { value: 'other', label: 'Otro' },
         ],
       },
-      { key: 'amount', label: 'Monto', hint: 'En pesos, por ejemplo 1250.50.' },
+      { key: 'amount', label: 'Monto', hint: 'En pesos, por ejemplo 1250.50. Por pagar: $400.00.' },
       {
         key: 'paid_at',
         label: 'Fecha del pago',
@@ -86,11 +96,40 @@ describe('payment form', () => {
   })
 
   it('asks for an amount the backend takes', () => {
-    expect(validatePaymentForm(valid)).toEqual({})
-    expect(validatePaymentForm({ ...valid, amount: '' })).toEqual({ amount: 'Escribe el monto' })
-    expect(validatePaymentForm({ ...valid, amount: '0' })).toEqual({
+    expect(validatePaymentForm(valid, null)).toEqual({})
+    expect(validatePaymentForm({ ...valid, amount: '' }, null)).toEqual({ amount: 'Escribe el monto' })
+    expect(validatePaymentForm({ ...valid, amount: '0' }, null)).toEqual({
       amount: 'El monto va en pesos, mayor a cero, con hasta dos decimales y sin comas; máximo 99999999.99',
     })
+  })
+
+  it('reads what the customer paid over as a balance in their favor', () => {
+    expect(paymentFields({ ...owed, due_cents: -2550 })[1]?.hint).toBe(
+      'En pesos, por ejemplo 1250.50. Saldo a favor del cliente: $25.50.',
+    )
+  })
+
+  it('limits the payment to what is owed only once the price is final', () => {
+    const statuses = ['received', 'diagnosing', 'awaiting_approval', 'in_progress'] as const
+    expect(statuses.map((status) => paymentLimit(status, owed))).toEqual([null, null, null, null])
+    expect(
+      (['finished', 'notified', 'delivered'] as const).map((status) => paymentLimit(status, owed)),
+    ).toEqual([40000, 40000, 40000])
+  })
+
+  it('refuses more than the limit, and everything when nothing is owed', () => {
+    const typed = (amount: string) => ({ ...valid, amount })
+
+    expect(validatePaymentForm(typed('400'), 40000)).toEqual({})
+    expect(validatePaymentForm(typed('400.01'), 40000)).toEqual({
+      amount: 'El pago no puede ser mayor a $400.00',
+    })
+    for (const limit of [0, -2550]) {
+      expect(validatePaymentForm(typed('0.01'), limit)).toEqual({
+        amount: 'La orden no tiene saldo por pagar',
+      })
+    }
+    expect(validatePaymentForm(typed('99999999.99'), null)).toEqual({})
   })
 
   it('sends whole cents, and the date only when one was chosen', () => {

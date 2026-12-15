@@ -1,8 +1,16 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Order } from '../../shared/api/types.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
-import { antennaConcept, matsConcept, order1, otherConcept, staff1 } from '../../test/fixtures.ts'
+import {
+  antennaConcept,
+  matsConcept,
+  order1,
+  otherConcept,
+  staff1,
+  workItem1,
+  workItem2,
+} from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { sessionOf } from '../../test/sessions.ts'
 
@@ -10,6 +18,8 @@ const ORDER_PATH = `/api/v1/orders/${order1.id}`
 const ORDER = `GET ${ORDER_PATH}`
 const STATUS = `POST ${ORDER_PATH}/status`
 const CATALOG = 'GET /api/v1/inventory-concepts'
+
+const UNFINISHED_HINT = 'Para entregar el vehículo, termina o cancela los trabajos sin terminar.'
 
 const WORKSHOP_MOVES = [
   'Pasar a Recibido',
@@ -97,6 +107,31 @@ describe('status of an order', () => {
 
     expect(status().getByText(`Estado actual: ${label}`)).toBeInTheDocument()
     expect(moves()).toEqual([])
+  })
+
+  it.each([
+    ['finished', workItem1],
+    ['notified', workItem2],
+  ] as const)('explains why a %s order with unfinished work is not delivered', async (current, item) => {
+    await openOrder({ ...order1, status: current, work_items: [item] })
+
+    expect(status().getByText(UNFINISHED_HINT)).toBeInTheDocument()
+    expect(moves()).not.toContain('Entregar')
+    expect(moves()).toContain('Cancelar orden')
+  })
+
+  it('delivers once every item is finished or cancelled, and says nothing before the work ends', async () => {
+    const closedItems: Order['work_items'] = [
+      { ...workItem1, status: 'done' },
+      { ...workItem2, status: 'cancelled', cancel_reason: 'Out of stock' },
+    ]
+    await openOrder({ ...order1, status: 'finished', work_items: closedItems })
+    expect(moves()).toContain('Entregar')
+    expect(status().queryByText(UNFINISHED_HINT)).not.toBeInTheDocument()
+    cleanup()
+
+    await openOrder({ ...order1, work_items: [workItem1] })
+    expect(status().queryByText(UNFINISHED_HINT)).not.toBeInTheDocument()
   })
 
   it('moves the order without a note and shows the order the server stored', async () => {
@@ -198,6 +233,10 @@ describe('status of an order', () => {
     ['That status change is not allowed', 'Ese cambio de estado no está permitido'],
     ['A reason is needed to cancel', 'Se necesita un motivo para cancelar'],
     ['Order not found', 'Orden no encontrada'],
+    [
+      'An order with unfinished work cannot be delivered',
+      'No se puede entregar una orden con trabajos sin terminar',
+    ],
   ])('shows why a move was rejected with "%s" and keeps what was typed', async (detail, message) => {
     const { callsTo, user } = await openOrder(order1, { [STATUS]: () => problem(409, detail) })
 

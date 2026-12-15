@@ -17,6 +17,7 @@ import { formatMoment } from './orderLabels.ts'
 const ORDER_PATH = `/api/v1/orders/${order1.id}`
 const ORDER = `GET ${ORDER_PATH}`
 const NOTIFY = `POST ${ORDER_PATH}/notifications`
+const CANCEL_1 = `POST ${ORDER_PATH}/notifications/${notification1.id}/cancel`
 const CATALOG = 'GET /api/v1/inventory-concepts'
 
 const RULE =
@@ -56,10 +57,17 @@ async function openOrder(order: Order, routes: Parameters<typeof stubApi>[0] = {
 
 const notice = () => within(screen.getByRole('region', { name: 'Aviso al cliente' }))
 
+/** The text of each notice, without its button. */
 const listedNotices = () =>
   within(notice().getByRole('list', { name: 'Avisos' }))
     .getAllByRole('listitem')
-    .map((item) => item.textContent)
+    .map((item) => item.firstElementChild?.textContent)
+
+const cancelled1: Notice = {
+  ...notification1,
+  cancelled_at: '2026-12-15T17:30:00Z',
+  cancel_reason: 'Wrong customer',
+}
 
 const save = (user: Awaited<ReturnType<typeof openOrder>>['user']) =>
   user.click(notice().getByRole('button', { name: 'Guardar' }))
@@ -78,10 +86,11 @@ describe('customer notice of an order', () => {
     expect(notice().queryByText(/Resguardo/)).not.toBeInTheDocument()
   })
 
-  it.each(['delivered', 'cancelled'] as const)('only shows the notices of a %s order', async (status) => {
+  it.each(['delivered', 'cancelled'] as const)('takes no new notice on a %s order', async (status) => {
     await openOrder({ ...notified, status })
 
-    expect(notice().queryByRole('button')).not.toBeInTheDocument()
+    expect(notice().queryByRole('button', { name: 'Registrar aviso' })).not.toBeInTheDocument()
+    expect(notice().getByRole('button', { name: 'Cancelar aviso 1' })).toBeEnabled()
     expect(notice().queryByText(HINT)).not.toBeInTheDocument()
     expect(listedNotices()).toHaveLength(1)
   })
@@ -168,6 +177,67 @@ describe('customer notice of an order', () => {
         notified_at: new Date('2026-12-16T10:00').toISOString(),
       },
     ])
+  })
+
+  it('charges no storage on a cancelled order', async () => {
+    const storage = { free_until: FREE_UNTIL, days_charged: 3, fee_cents: 45000 }
+    await openOrder({ ...notified, status: 'cancelled', storage })
+
+    expect(notice().queryByText(/Resguardo/)).not.toBeInTheDocument()
+  })
+
+  it('asks for the reason before cancelling a notice, sends it and shows the stored order', async () => {
+    const after: Order = { ...order1, status: 'finished', notifications: [cancelled1] }
+    const { callsTo, user } = await openOrder(notified, {
+      [ORDER]: inOrder(
+        () => json(200, notified),
+        () => json(200, after),
+      ),
+      [CANCEL_1]: () => json(200, after),
+    })
+
+    await user.click(notice().getByRole('button', { name: 'Cancelar aviso 1' }))
+    expect(notice().getByRole('heading', { name: 'Cancelar aviso 1' })).toBeInTheDocument()
+    expect(notice().getByRole('button', { name: 'Cancelar aviso 1' })).toBeDisabled()
+    expect(notice().queryByRole('button', { name: 'Registrar aviso' })).not.toBeInTheDocument()
+    await save(user)
+
+    expect(notice().getByRole('alert')).toHaveTextContent('Escribe el motivo de la cancelación')
+    expect(callsTo(CANCEL_1)).toHaveLength(0)
+
+    await user.type(notice().getByLabelText('Motivo de la cancelación'), ' Wrong customer ')
+    await save(user)
+
+    await formClosed()
+    expect(callsTo(CANCEL_1).map((call) => call.body)).toEqual([{ reason: 'Wrong customer' }])
+    await waitFor(() =>
+      expect(listedNotices()).toEqual([
+        `${formatMoment(notification1.notified_at)} · Llamada · 555 444 5566 · Staff 1 · Cancelado: Wrong customer`,
+      ]),
+    )
+    expect(notice().queryByRole('button', { name: 'Cancelar aviso 1' })).not.toBeInTheDocument()
+    expect(notice().getByRole('button', { name: 'Registrar aviso' })).toBeInTheDocument()
+    expect(notice().queryByText(/Resguardo/)).not.toBeInTheDocument()
+    expect(screen.getByText('Estado actual: Terminado')).toBeInTheDocument()
+  })
+
+  it.each([
+    ['Notice not found', 'Aviso no encontrado'],
+    ['That notice is already cancelled', 'Ese aviso ya está cancelado'],
+  ])('says why a notice was not cancelled with "%s" and reads the order again', async (detail, message) => {
+    const { callsTo, user } = await openOrder(notified, { [CANCEL_1]: () => problem(409, detail) })
+
+    await user.click(notice().getByRole('button', { name: 'Cancelar aviso 1' }))
+    await user.type(notice().getByLabelText('Motivo de la cancelación'), 'Wrong customer')
+    await save(user)
+
+    expect(await notice().findByRole('alert')).toHaveTextContent(message)
+    expect(notice().getByLabelText('Motivo de la cancelación')).toHaveValue('Wrong customer')
+    await waitFor(() => expect(callsTo(ORDER)).toHaveLength(2))
+
+    await user.click(notice().getByRole('button', { name: 'Cancelar' }))
+    expect(notice().queryByRole('alert')).not.toBeInTheDocument()
+    expect(notice().getByRole('button', { name: 'Cancelar aviso 1' })).toBeEnabled()
   })
 
   it('does not send a phone the backend would refuse, and discards the notice on cancel', async () => {
