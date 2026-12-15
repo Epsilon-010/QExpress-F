@@ -1,4 +1,12 @@
-import type { Customer, InventoryConcept, Order, User, Vehicle, Worker } from '../shared/api/types.ts'
+import type {
+  Customer,
+  DamageMark,
+  InventoryConcept,
+  Order,
+  User,
+  Vehicle,
+  Worker,
+} from '../shared/api/types.ts'
 
 export const admin1: User = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -77,6 +85,26 @@ export const otherConcept: InventoryConcept = {
   position: 3,
 }
 
+export const damageMark1: DamageMark = {
+  id: 'bbbbbbb1-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
+  view: 'left',
+  x: 0.25,
+  y: 0.5,
+  damage_type: 'dent',
+  note: 'Front door',
+  created_at: '2026-12-14T16:10:00Z',
+}
+
+export const damageMark2: DamageMark = {
+  id: 'bbbbbbb2-bbbb-4bbb-8bbb-bbbbbbbbbbb2',
+  view: 'rear',
+  x: 0.8,
+  y: 0.1,
+  damage_type: 'scratch',
+  note: null,
+  created_at: '2026-12-14T16:11:00Z',
+}
+
 export const order1: Order = {
   id: '77777777-7777-4777-8777-777777777777',
   folio_number: 12,
@@ -103,6 +131,7 @@ export const order1: Order = {
   notify_phone: '555 444 5566',
   notes: 'Check brakes',
   inventory: [{ concept_id: antennaConcept.id, present: true, note: 'Bent' }],
+  damage_marks: [],
   status_history: [
     {
       id: '88888888-8888-4888-8888-888888888888',
