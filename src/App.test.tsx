@@ -98,7 +98,7 @@ describe('app layout', () => {
     renderApp('/')
 
     const header = within(await screen.findByRole('banner'))
-    expect(header.getByText('QExpress')).toBeInTheDocument()
+    expect(header.getByText('Autoservicio Express')).toBeInTheDocument()
     expect(header.getByText('Admin 1')).toBeInTheDocument()
     expect(header.getByText('Administrador')).toBeInTheDocument()
     expect(header.getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/')

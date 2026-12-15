@@ -7,7 +7,7 @@ import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/Da
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_VEHICLE_FORM,
@@ -65,7 +65,7 @@ export function CustomerVehicles({ customerId }: { customerId: string }) {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold">Vehículos</h2>
+        <h2 className={SECTION_TITLE}>Vehículos</h2>
         {panel.kind === 'closed' ? (
           <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
             Nuevo vehículo

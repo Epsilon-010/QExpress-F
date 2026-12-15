@@ -4,7 +4,7 @@ import type { OrderStatus } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_DANGER, BUTTON_SECONDARY } from '../../shared/ui/styles.ts'
+import { BUTTON_DANGER, BUTTON_SECONDARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { statusLabel } from './orderLabels.ts'
 import {
@@ -55,7 +55,7 @@ export function OrderStatusPanel({ orderId, status, onChanged }: OrderStatusPane
 
   return (
     <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className={SECTION_TITLE}>
         Estado de la orden
       </h2>
       <p className="text-sm">Estado actual: {statusLabel(status)}</p>

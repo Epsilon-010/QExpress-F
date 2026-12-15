@@ -199,7 +199,7 @@ interface UsersTableProps {
 
 function UsersTable({ users, busyId, onOpen }: UsersTableProps) {
   return (
-    <div className="overflow-x-auto rounded border border-line bg-surface">
+    <div className="overflow-x-auto rounded-sm bg-surface">
       <table className="w-full text-left text-sm">
         <thead className="border-b border-line text-ink-muted">
           <tr>

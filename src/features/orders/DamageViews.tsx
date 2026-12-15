@@ -5,8 +5,8 @@ import { DAMAGE_VIEWS, damageTypeLabel, type ViewPoint } from './damageRules.ts'
 
 const MARKER_BASE =
   'pointer-events-none absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-xs font-semibold'
-const MARKER_STORED = `${MARKER_BASE} bg-danger text-accent-ink`
-const MARKER_PENDING = `${MARKER_BASE} border border-dashed border-danger bg-surface text-danger`
+const MARKER_STORED = `${MARKER_BASE} bg-accent text-accent-ink`
+const MARKER_PENDING = `${MARKER_BASE} border border-dashed border-ink bg-accent-strong text-accent-ink`
 
 interface DamageMarkerProps {
   /** Where the marker goes on its view. */
@@ -54,7 +54,7 @@ export function DamageViews({ marks, renderOverlay }: DamageViewsProps) {
         <figure
           key={view}
           aria-labelledby={`${id}-${view}`}
-          className="flex flex-col gap-2 rounded border border-line bg-surface p-3"
+          className="flex flex-col gap-2 rounded-sm bg-surface p-3"
         >
           <figcaption id={`${id}-${view}`} className="text-sm font-medium text-ink-muted">
             {label}
