@@ -324,8 +324,32 @@ describe('payments of an order', () => {
 
     expect(await payments().findByRole('alert')).toHaveTextContent(message)
     expect(payments().getByLabelText('Motivo de la cancelación')).toHaveValue('Typed twice')
-    expect(callsTo(ORDER)).toHaveLength(1)
+    await waitFor(() => expect(callsTo(ORDER)).toHaveLength(2))
     expect(listedPayments()).toEqual([ROW_1, ROW_2])
+  })
+
+  it('shows the stored payments after a refused cancellation, and offers a new payment again', async () => {
+    const cancelled: Payment = {
+      ...payment1,
+      cancelled_at: '2026-12-15T19:00:00Z',
+      cancel_reason: 'Typed twice',
+    }
+    const { user } = await openOrder(paid, {
+      [ORDER]: inOrder(
+        () => json(200, paid),
+        () => json(200, { ...paid, payments: [cancelled, payment2] }),
+      ),
+      [CANCEL_1]: () => problem(409, 'That payment is already cancelled'),
+    })
+
+    await user.click(payments().getByRole('button', { name: 'Cancelar pago 1' }))
+    await user.type(payments().getByLabelText('Motivo de la cancelación'), 'Typed twice')
+    await save(user)
+
+    await waitFor(() => expect(listedPayments()[0]?.[5]).toBe('Cancelado: Typed twice'))
+    expect(payments().getByRole('alert')).toHaveTextContent('Ese pago ya está cancelado')
+    expect(payments().queryByLabelText('Motivo de la cancelación')).not.toBeInTheDocument()
+    expect(payments().getByRole('button', { name: 'Registrar pago' })).toBeEnabled()
   })
 
   it('holds the save button while the payment is on its way', async () => {

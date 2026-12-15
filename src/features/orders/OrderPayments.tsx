@@ -66,6 +66,8 @@ export function OrderPayments({
   const chosenIndex =
     panel.kind === 'cancel' ? payments.findIndex((payment) => payment.id === panel.paymentId) : -1
   const chosen = payments[chosenIndex]
+  const cancelling = chosen !== undefined && !isCancelled(chosen)
+  const adding = takesPayments && panel.kind === 'add'
 
   function open(next: Panel) {
     change.clearError()
@@ -91,16 +93,17 @@ export function OrderPayments({
   }
 
   async function cancel(payment: Payment, { reason }: CancelFormValues) {
-    settle(
-      await change.send(
-        () =>
-          api.POST('/api/v1/orders/{order_id}/payments/{payment_id}/cancel', {
-            params: { path: { order_id: orderId, payment_id: payment.id } },
-            body: { reason },
-          }),
-        payment.id,
-      ),
+    const accepted = await change.send(
+      () =>
+        api.POST('/api/v1/orders/{order_id}/payments/{payment_id}/cancel', {
+          params: { path: { order_id: orderId, payment_id: payment.id } },
+          body: { reason },
+        }),
+      payment.id,
     )
+    // A refusal may mean the payment changed elsewhere: the stored payments are read again either way.
+    if (accepted) settle(true)
+    else onChanged()
   }
 
   return (
@@ -109,14 +112,14 @@ export function OrderPayments({
         <h2 id={titleId} className="text-lg font-semibold">
           Pagos
         </h2>
-        {takesPayments && panel.kind === 'closed' ? (
+        {takesPayments && !adding && !cancelling ? (
           <button type="button" onClick={() => open({ kind: 'add' })} className={BUTTON_PRIMARY}>
             Registrar pago
           </button>
         ) : null}
       </div>
 
-      {takesPayments && panel.kind === 'add' ? (
+      {adding ? (
         <PanelSection title="Nuevo pago">
           <TextForm
             fields={PAYMENT_FIELDS}
@@ -129,7 +132,7 @@ export function OrderPayments({
         </PanelSection>
       ) : null}
 
-      {chosen && !isCancelled(chosen) ? (
+      {cancelling ? (
         <PanelSection key={chosen.id} title={`Cancelar pago ${chosenIndex + 1}`}>
           <TextForm
             fields={CANCEL_FIELDS}
