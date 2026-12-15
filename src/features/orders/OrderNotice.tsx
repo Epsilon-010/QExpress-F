@@ -4,9 +4,10 @@ import type { Notice, OrderStatus, OrderStorage } from '../../shared/api/types.t
 import { useChange } from '../../shared/api/useChange.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY } from '../../shared/ui/styles.ts'
+import { BUTTON_DANGER, BUTTON_PRIMARY } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
+  isCancelled,
   NEW_NOTICE_FORM,
   newNoticeBody,
   NOTICE_FIELDS,
@@ -16,6 +17,16 @@ import {
   validateNoticeForm,
 } from './noticeRules.ts'
 import { isClosed, takesNotice } from './orderStatusRules.ts'
+import {
+  CANCEL_FIELDS,
+  type CancelFormValues,
+  EMPTY_CANCEL_FORM,
+  validateCancelForm,
+} from './workItemRules.ts'
+
+type Panel = { kind: 'closed' } | { kind: 'add' } | { kind: 'cancel'; noticeId: string }
+
+const CLOSED: Panel = { kind: 'closed' }
 
 /** The rule printed on the paper order. The amounts are fixed; what is charged comes from the backend. */
 const STORAGE_RULE =
@@ -25,24 +36,33 @@ interface OrderNoticeProps {
   orderId: string
   /** The status of the order: only a finished or notified one takes a notice. */
   status: OrderStatus
-  /** The notices given so far, oldest first. */
+  /** The notices given so far, oldest first, the cancelled ones included. */
   notices: readonly Notice[]
   /** The storage of the vehicle, as the backend computed it. */
   storage: OrderStorage
-  /** Called after every recorded notice, so the order is read again. */
+  /** Called after every accepted change, so the order is read again. */
   onChanged: () => void
 }
 
-/** The "Notificación" block of the paper order: when the customer was told and what the storage costs. */
+/**
+ * The "Notificación" block of the paper order: when the customer was told and what the storage costs.
+ * A notice is never deleted: one written by mistake is cancelled with a reason, even on a closed order.
+ */
 export function OrderNotice({ orderId, status, notices, storage, onChanged }: OrderNoticeProps) {
-  const [adding, setAdding] = useState(false)
+  const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
   const titleId = useId()
   const ready = takesNotice(status)
+  const adding = ready && panel.kind === 'add'
+  // A notice that was cancelled elsewhere while its form was open takes its form with it.
+  const chosenIndex =
+    panel.kind === 'cancel' ? notices.findIndex((notice) => notice.id === panel.noticeId) : -1
+  const chosen = notices[chosenIndex]
+  const cancelling = chosen !== undefined && !isCancelled(chosen)
 
-  function show(next: boolean) {
+  function open(next: Panel) {
     change.clearError()
-    setAdding(next)
+    setPanel(next)
   }
 
   async function record(values: NoticeFormValues) {
@@ -53,7 +73,21 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
       }),
     )
     if (!accepted) return
-    setAdding(false)
+    setPanel(CLOSED)
+    onChanged()
+  }
+
+  async function cancel(notice: Notice, { reason }: CancelFormValues) {
+    const accepted = await change.send(
+      () =>
+        api.POST('/api/v1/orders/{order_id}/notifications/{notification_id}/cancel', {
+          params: { path: { order_id: orderId, notification_id: notice.id } },
+          body: { reason },
+        }),
+      notice.id,
+    )
+    if (accepted) setPanel(CLOSED)
+    // A refusal may mean the notice changed elsewhere: the stored notices are read again either way.
     onChanged()
   }
 
@@ -63,8 +97,8 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
         <h2 id={titleId} className="text-lg font-semibold">
           Aviso al cliente
         </h2>
-        {ready && !adding ? (
-          <button type="button" onClick={() => show(true)} className={BUTTON_PRIMARY}>
+        {ready && !adding && !cancelling ? (
+          <button type="button" onClick={() => open({ kind: 'add' })} className={BUTTON_PRIMARY}>
             Registrar aviso
           </button>
         ) : null}
@@ -74,7 +108,7 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
         <p className="text-sm text-ink-muted">El aviso se registra cuando el trabajo está terminado.</p>
       ) : null}
 
-      {ready && adding ? (
+      {adding ? (
         <PanelSection title="Nuevo aviso">
           <TextForm
             fields={NOTICE_FIELDS}
@@ -82,7 +116,20 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
             validate={validateNoticeForm}
             saving={change.saving}
             onSubmit={(values) => void record(values)}
-            onCancel={() => show(false)}
+            onCancel={() => open(CLOSED)}
+          />
+        </PanelSection>
+      ) : null}
+
+      {cancelling ? (
+        <PanelSection key={chosen.id} title={`Cancelar aviso ${chosenIndex + 1}`}>
+          <TextForm
+            fields={CANCEL_FIELDS}
+            initialValues={EMPTY_CANCEL_FORM}
+            validate={validateCancelForm}
+            saving={change.saving}
+            onSubmit={(values) => void cancel(chosen, values)}
+            onCancel={() => open(CLOSED)}
           />
         </PanelSection>
       ) : null}
@@ -93,13 +140,27 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
         <p className="text-sm text-ink-muted">Sin avisos registrados.</p>
       ) : (
         <ul aria-label="Avisos" className="flex flex-col gap-1 text-sm">
-          {notices.map((notice) => (
-            <li key={notice.id}>{noticeLine(notice)}</li>
+          {notices.map((notice, index) => (
+            <li key={notice.id} className="flex flex-wrap items-center gap-3">
+              <span className={isCancelled(notice) ? 'text-ink-muted' : undefined}>{noticeLine(notice)}</span>
+              {isCancelled(notice) ? null : (
+                <button
+                  type="button"
+                  aria-label={`Cancelar aviso ${index + 1}`}
+                  disabled={change.busyId === notice.id || chosen?.id === notice.id}
+                  onClick={() => open({ kind: 'cancel', noticeId: notice.id })}
+                  className={BUTTON_DANGER}
+                >
+                  Cancelar aviso
+                </button>
+              )}
+            </li>
           ))}
         </ul>
       )}
 
-      {storageLines(storage).map((line) => (
+      {/* A cancelled order owes no storage, whatever its days were. */}
+      {(status === 'cancelled' ? [] : storageLines(storage)).map((line) => (
         <p key={line} className="text-sm">
           {line}
         </p>

@@ -38,13 +38,23 @@ export function newNoticeBody(values: NoticeFormValues): NoticeCreate {
   return body
 }
 
-/** One notice as a line: when, how, to which phone and who gave it. */
+export const isCancelled = (notice: Notice) => notice.cancelled_at !== null
+
+/** The first notice that was not cancelled, the one the storage counts from. */
+export function firstNotice(notices: readonly Notice[]): Notice | undefined {
+  return notices
+    .filter((notice) => !isCancelled(notice))
+    .toSorted((one, other) => Date.parse(one.notified_at) - Date.parse(other.notified_at))[0]
+}
+
+/** One notice as a line: when, how, to which phone, who gave it and, when it was cancelled, why. */
 export function noticeLine(notice: Notice): string {
   return [
     formatMoment(notice.notified_at),
     channelLabel(notice.channel),
     notice.phone,
     notice.notified_by_name,
+    ...(isCancelled(notice) ? [`Cancelado: ${notice.cancel_reason ?? ''}`] : []),
   ].join(' · ')
 }
 
