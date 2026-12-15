@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Order } from '../../shared/api/types.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
@@ -253,6 +253,20 @@ describe('order detail', () => {
 })
 
 describe('order inventory', () => {
+  it('shows every concept of a column that goes on after a subsection', async () => {
+    const errors = vi.spyOn(console, 'error')
+    const mats = { ...matsConcept, section: 'exterior' as const }
+    const others = { ...otherConcept, section: 'exterior' as const }
+
+    await openOrder(order1, {
+      [CATALOG]: () => json(200, { items: [antennaConcept, mats, others], total: 3 }),
+    })
+
+    expect(screen.getByRole('group', { name: mats.name })).toBeInTheDocument()
+    expect(screen.getByLabelText('Otras')).toBeInTheDocument()
+    expect(errors).not.toHaveBeenCalled()
+  })
+
   it('groups the concepts by section and shows the stored answers', async () => {
     await openOrder(order1)
 
