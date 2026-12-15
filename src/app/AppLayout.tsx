@@ -52,7 +52,7 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3">
+      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3 print:hidden">
         <p className="text-lg font-semibold tracking-tight">QExpress</p>
         <nav aria-label="Principal" className="flex flex-wrap gap-4">
           {(user.role === 'admin' ? [...SCREENS, ...ADMIN_SCREENS] : SCREENS).map((screen) => (
@@ -77,7 +77,7 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl p-6">
+      <main className="mx-auto max-w-5xl p-6 print:max-w-none print:p-0">
         <Outlet context={user} />
       </main>
     </div>

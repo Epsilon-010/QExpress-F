@@ -118,7 +118,7 @@ export function OrderInventory({ orderId, stored, editable }: OrderInventoryProp
               <div key={section.key} className="flex flex-col gap-3">
                 <h3 className="font-semibold">{section.label}</h3>
                 {groupsOf(concepts.filter((concept) => concept.section === section.key)).map((group) => (
-                  <div key={group.subsection ?? 'general'} className="flex flex-col gap-1">
+                  <div key={group.concepts[0]?.id} className="flex flex-col gap-1">
                     {group.subsection ? (
                       <h4 className="text-sm font-medium text-ink-muted">
                         {SUBSECTION_LABELS[group.subsection]}

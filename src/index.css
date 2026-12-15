@@ -15,10 +15,29 @@
   --color-ok: #17803d;
   --color-danger: #b42318;
   --font-sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+
+  /* The printed order copies the paper form, whatever the look of the app is. */
+  --color-sheet: #ffffff;
+  --color-sheet-ink: #000000;
+  --color-sheet-band: #8f9396;
+  --color-sheet-fill: #cfd1d2;
+  --font-sheet: Arial, Helvetica, sans-serif;
 }
 
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/* No page margin, so the browser adds no address nor date of its own; the sheet has its own margin. */
+@page order-sheet {
+  size: letter;
+  margin: 0;
+}
+
+.order-sheet {
+  page: order-sheet;
+  print-color-adjust: exact;
+  box-decoration-break: clone;
 }

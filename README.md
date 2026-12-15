@@ -17,16 +17,17 @@ npm run dev        # http://127.0.0.1:5183, proxies /api to the backend on port 
 
 ## Screens
 
-| Route            | Who can open it | What it is                                                                     |
-| ---------------- | --------------- | ------------------------------------------------------------------------------ |
-| `/login`         | anyone          | Email and password login, with the server status                               |
-| `/`              | admin, staff    | Home page inside the app layout                                                |
-| `/customers`     | admin, staff    | Search, page through, create and edit customers                                |
-| `/customers/:id` | admin, staff    | Data of one customer and its vehicles; create and edit a vehicle               |
-| `/vehicles`      | admin, staff    | Search and page through every vehicle, with a link to its owner                |
-| `/workers`       | admin, staff    | List (active, inactive or all), create, edit, deactivate and reactivate        |
-| `/users`         | admin           | List, create, edit and delete users of the system                              |
-| `/audit`         | admin           | Every change, filtered by user, action and record; `?order=<id>` for one order |
+| Route               | Who can open it | What it is                                                                                         |
+| ------------------- | --------------- | -------------------------------------------------------------------------------------------------- |
+| `/login`            | anyone          | Email and password login, with the server status                                                   |
+| `/`                 | admin, staff    | Home page inside the app layout                                                                    |
+| `/customers`        | admin, staff    | Search, page through, create and edit customers                                                    |
+| `/customers/:id`    | admin, staff    | Data of one customer and its vehicles; create and edit a vehicle                                   |
+| `/vehicles`         | admin, staff    | Search and page through every vehicle, with a link to its owner                                    |
+| `/workers`          | admin, staff    | List (active, inactive or all), create, edit, deactivate and reactivate                            |
+| `/orders/:id/print` | admin, staff    | The order with the layout of the paper form, on a letter page, for the print dialog of the browser |
+| `/users`            | admin           | List, create, edit and delete users of the system                                                  |
+| `/audit`            | admin           | Every change, filtered by user, action and record; `?order=<id>` for one order                     |
 
 An anonymous visitor is sent to `/login` and returned to the page they were opening. A `staff` user who opens
 `/users` or `/audit` sees a "no permission" page. The screens only decide what is offered: the backend enforces every
@@ -36,6 +37,16 @@ Lists read through `useLoaded` and screens send changes through `useChange` (bot
 turn an RFC 9457 answer into the Spanish message of `problemMessage`. Forms made only of text fields use
 `TextForm` with a rules file per feature (`*FormRules.ts`): an edit sends only the fields that changed, and an
 emptied optional field is sent as `""` so the backend clears it.
+
+## Printed order
+
+`OrderPaper.tsx` copies the paper form of the workshop: its blocks, its texts and the rows of the inventory, which
+come from the catalog by position. What an order does not have stays blank, to be written by hand; internal notes and
+cancelled work are not printed. An order with more work than fits continues on a second page.
+
+The header (owner, RFC, addresses and phones) is not in the code because this repository is public. Copy `.env.example`
+to `.env.local`, fill in the `VITE_WORKSHOP_*` variables and restart or rebuild: the values are fixed at build time.
+They end up in the built files, so anyone who can open the app can read them.
 
 ## Session
 
