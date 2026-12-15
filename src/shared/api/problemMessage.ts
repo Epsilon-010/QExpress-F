@@ -23,6 +23,8 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
   ],
   ['That folio number was just taken; try again', 'Ese folio se acaba de ocupar; intenta de nuevo'],
   ['A cancelled or delivered order cannot be edited', 'Una orden cancelada o entregada no se puede editar'],
+  ['Damage mark not found', 'Marca de daño no encontrada'],
+  ['This order already has the most damage marks allowed', 'Esta orden ya tiene el máximo de marcas de daño'],
 ])
 
 /** The message for an RFC 9457 problem answer; anything else gets the generic message. */
