@@ -157,7 +157,7 @@ export interface paths {
         };
         /**
          * List Inventory Concepts
-         * @description The concepts of the yes/no inventory in use, by section, subsection and position.
+         * @description The concepts of the yes/no inventory in use, by section and position.
          */
         get: operations["list_inventory_concepts_api_v1_inventory_concepts_get"];
         put?: never;
@@ -820,7 +820,7 @@ export interface components {
         };
         /**
          * InventoryConceptList
-         * @description The active catalog, by section, subsection and position.
+         * @description The active catalog, by section and position.
          */
         InventoryConceptList: {
             /** Items */
