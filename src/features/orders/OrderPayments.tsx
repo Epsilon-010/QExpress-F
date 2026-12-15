@@ -5,7 +5,7 @@ import { useChange } from '../../shared/api/useChange.ts'
 import { newRequestId } from '../../shared/requestId.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_DANGER, BUTTON_PRIMARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, ROW_BUTTON_DANGER, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { formatMoment, paymentMethodLabel } from './orderLabels.ts'
 import {
@@ -185,7 +185,7 @@ export function OrderPayments({
                     // A second form for the same payment, or one over a change on its way, has nothing to act on.
                     disabled={change.busyId === payment.id || chosen?.id === payment.id}
                     onClick={() => open({ kind: 'cancel', paymentId: payment.id })}
-                    className={BUTTON_DANGER}
+                    className={ROW_BUTTON_DANGER}
                   >
                     Cancelar pago
                   </button>

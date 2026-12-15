@@ -5,7 +5,7 @@ import { useChange } from '../../shared/api/useChange.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
 import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_SECONDARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { ROW_BUTTON, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { DamageMarker, DamageViews } from './DamageViews.tsx'
 import {
@@ -188,7 +188,7 @@ export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamage
                       aria-label={`Editar marca ${index + 1}`}
                       disabled={change.busyId === mark.id}
                       onClick={() => open({ kind: 'edit', markId: mark.id })}
-                      className={BUTTON_SECONDARY}
+                      className={ROW_BUTTON}
                     >
                       Editar
                     </button>
@@ -197,7 +197,7 @@ export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamage
                       aria-label={`Quitar marca ${index + 1}`}
                       disabled={change.busyId === mark.id}
                       onClick={() => void remove(mark)}
-                      className={BUTTON_SECONDARY}
+                      className={ROW_BUTTON}
                     >
                       Quitar
                     </button>

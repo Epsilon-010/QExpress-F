@@ -4,7 +4,7 @@ import type { Notice, OrderStatus, OrderStorage } from '../../shared/api/types.t
 import { useChange } from '../../shared/api/useChange.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_DANGER, BUTTON_PRIMARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, ROW_BUTTON_DANGER, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   isCancelled,
@@ -149,7 +149,7 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
                   aria-label={`Cancelar aviso ${index + 1}`}
                   disabled={change.busyId === notice.id || chosen?.id === notice.id}
                   onClick={() => open({ kind: 'cancel', noticeId: notice.id })}
-                  className={BUTTON_DANGER}
+                  className={ROW_BUTTON_DANGER}
                 >
                   Cancelar aviso
                 </button>

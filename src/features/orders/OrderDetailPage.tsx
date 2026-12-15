@@ -68,8 +68,8 @@ export function OrderDetailPage() {
   if (state === null) return <LoadingScreen />
 
   return (
-    <section className="flex flex-col gap-8">
-      <Link to="/orders" className={`${LINK} self-start`}>
+    <section className="flex flex-col gap-6">
+      <Link to="/orders" className={`${LINK} self-start text-sm`}>
         Volver a órdenes
       </Link>
       <ErrorAlert message={state.error} />
@@ -110,7 +110,14 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
   return (
     <>
       <div className="flex items-center justify-between gap-4">
-        <h1 className={PAGE_TITLE}>Orden {folioLabel(order.folio_number)}</h1>
+        <div className="flex flex-col items-start gap-1">
+          <h1 className={PAGE_TITLE}>Orden {folioLabel(order.folio_number)}</h1>
+          {user.role === 'admin' ? (
+            <Link to={`/audit?order=${order.id}`} className={`${LINK} text-sm`}>
+              Ver bitácora de la orden
+            </Link>
+          ) : null}
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={`/orders/${order.id}/print`} className={BUTTON_SECONDARY}>
             Imprimir orden
@@ -122,11 +129,6 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
           ) : null}
         </div>
       </div>
-      {user.role === 'admin' ? (
-        <Link to={`/audit?order=${order.id}`} className={`${LINK} self-start`}>
-          Ver bitácora de la orden
-        </Link>
-      ) : null}
 
       {editing ? (
         <PanelSection title="Editar recepción">

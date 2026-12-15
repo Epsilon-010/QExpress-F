@@ -80,24 +80,24 @@ function BoardPanels({ board: { stages, recent, now } }: { board: Board }) {
   return (
     <>
       <dl className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Figure label="En el taller" value={totalOf(() => true)} Icon={CarFront} color="bg-stage-1" />
+        <Figure label="En el taller" value={totalOf(() => true)} Icon={CarFront} tone="bg-ink/6 text-ink" />
         <Figure
           label="Esperando autorización"
           value={totalOf((status) => status === 'awaiting_approval')}
           Icon={MessageCircleQuestion}
-          color="bg-stage-3"
+          tone="bg-stage-3/10 text-stage-3"
         />
         <Figure
           label="Listos para entregar"
           value={totalOf(takesNotice)}
           Icon={CircleCheck}
-          color="bg-accent"
+          tone="bg-ok/10 text-ok"
         />
-        <Figure label="Entregas atrasadas" value={late} Icon={ClockAlert} color="bg-danger" />
+        <Figure label="Entregas atrasadas" value={late} Icon={ClockAlert} tone="bg-danger/10 text-danger" />
       </dl>
 
       <Panel title="Órdenes por estado" aside={<AllOrders />}>
-        <div className="grid gap-x-2 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
           {stages.map((stage, place) => (
             <StageColumn key={stage.status} stage={stage} color={STAGE_COLORS[place] ?? 'bg-accent'} />
           ))}
@@ -126,18 +126,16 @@ interface FigureProps {
   label: string
   value: number
   Icon: LucideIcon
-  /** The background class of the icon. */
-  color: string
+  /** The soft background and the color of the icon. */
+  tone: string
 }
 
-function Figure({ label, value, Icon, color }: FigureProps) {
+function Figure({ label, value, Icon, tone }: FigureProps) {
   const id = useId()
 
   return (
     <div className={`${PANEL} flex items-center gap-4 p-4 sm:p-5`}>
-      <span
-        className={`${color} hidden size-12 shrink-0 items-center justify-center rounded-full text-accent-ink sm:flex`}
-      >
+      <span className={`${tone} hidden size-12 shrink-0 items-center justify-center rounded-full sm:flex`}>
         <Icon aria-hidden="true" className="size-6" />
       </span>
       <div>
@@ -174,17 +172,24 @@ function StageColumn({ stage, color }: { stage: Stage; color: string }) {
   const hidden = stage.total - shown.length
 
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
-      <div className={`${color} stage-arrow py-2 pr-4 pl-5 text-accent-ink`}>
-        <h3 id={id} className="truncate text-sm font-semibold">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3 rounded-xl bg-canvas p-3">
+      <div className="flex items-center gap-2 px-1">
+        <span className={`${color} size-2.5 shrink-0 rounded-full`} />
+        <h3 id={id} className="truncate text-sm font-medium">
           {stage.label}
         </h3>
-        <p className="text-xs">{stage.total === 1 ? '1 orden' : `${stage.total} órdenes`}</p>
+        <p className="ml-auto text-sm font-semibold">
+          {stage.total}
+          <span className="sr-only">{stage.total === 1 ? ' orden' : ' órdenes'}</span>
+        </p>
       </div>
-      <ul className="flex flex-col gap-1">
+      <ul className="flex flex-col gap-2">
         {shown.map((order) => (
           <li key={order.id}>
-            <Link to={`/orders/${order.id}`} className="block rounded-md px-2 py-1.5 text-sm hover:bg-raised">
+            <Link
+              to={`/orders/${order.id}`}
+              className="block rounded-lg bg-surface px-3 py-2 text-sm transition-colors hover:bg-ink/6"
+            >
               <span className="block truncate font-medium">
                 {order.vehicle.brand} {order.vehicle.model}
               </span>
@@ -195,7 +200,8 @@ function StageColumn({ stage, color }: { stage: Stage; color: string }) {
           </li>
         ))}
       </ul>
-      {hidden > 0 ? <p className="px-2 text-xs text-ink-muted">y {hidden} más</p> : null}
+      {hidden > 0 ? <p className="px-1 text-xs text-ink-muted">y {hidden} más</p> : null}
+      {stage.total === 0 ? <p className="px-1 text-xs text-ink-muted">Sin órdenes</p> : null}
     </section>
   )
 }
@@ -245,7 +251,7 @@ function Arrivals({ days }: { days: readonly { day: Date; count: number }[] }) {
           <span className="flex flex-1 flex-col justify-end gap-1 border-b border-line">
             <span className="font-medium">{count}</span>
             <span
-              className="mx-auto w-full max-w-6 rounded-t-sm bg-accent"
+              className="mx-auto w-full max-w-6 rounded-t-md bg-accent"
               style={{ height: `${(count / most) * 85}%` }}
             />
           </span>

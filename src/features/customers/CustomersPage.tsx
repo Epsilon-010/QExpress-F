@@ -10,7 +10,7 @@ import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, LINK, PAGE_TITLE, ROW_BUTTON } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   CUSTOMER_FIELDS,
@@ -125,7 +125,7 @@ export function CustomersPage() {
                   aria-label={`Editar ${customer.name}`}
                   disabled={change.busyId === customer.id}
                   onClick={() => open({ kind: 'edit', customer })}
-                  className={BUTTON_SECONDARY}
+                  className={ROW_BUTTON}
                 >
                   Editar
                 </button>
