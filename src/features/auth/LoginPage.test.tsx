@@ -19,7 +19,7 @@ describe('LoginPage', () => {
 
     renderApp('/login')
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'QExpress' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Autoservicio Express' })).toBeInTheDocument()
     expect(screen.getByLabelText('Correo')).toHaveAttribute('type', 'email')
     expect(screen.getByLabelText('Contraseña')).toHaveAttribute('type', 'password')
     expect(await screen.findByText('Servidor conectado')).toBeInTheDocument()

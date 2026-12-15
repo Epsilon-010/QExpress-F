@@ -8,7 +8,7 @@ import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_SECONDARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_SECONDARY, LINK, PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
 import { OrderDamage } from './OrderDamage.tsx'
@@ -27,8 +27,6 @@ import {
   receptionFormValues,
   validateReceptionForm,
 } from './receptionFormRules.ts'
-
-const SECTION_TITLE = 'text-lg font-semibold'
 
 const orderData = (order: Order): readonly [label: string, value: ReactNode][] => [
   ['Estado', statusLabel(order.status)],
@@ -69,7 +67,7 @@ export function OrderDetailPage() {
   if (state === null) return <LoadingScreen />
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-10">
       <Link to="/orders" className={`${LINK} self-start`}>
         Volver a órdenes
       </Link>
@@ -147,11 +145,11 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
 
       <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
 
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded border border-line bg-surface p-6 text-sm">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-sm bg-surface p-6 md:grid-cols-3 lg:grid-cols-4">
         {orderData(order).map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="font-medium text-ink-muted">{label}</dt>
-            <dd>{value}</dd>
+          <div key={label} className="flex min-w-0 flex-col gap-0.5">
+            <dt className="text-sm text-ink-muted">{label}</dt>
+            <dd className="font-medium break-words">{value}</dd>
           </div>
         ))}
       </dl>

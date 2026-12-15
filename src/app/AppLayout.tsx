@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel } from '../features/auth/roleLabels.ts'
 import type { User } from '../shared/api/types.ts'
 import { ErrorAlert } from '../shared/ui/DataTable.tsx'
-import { BUTTON_SECONDARY, LINK } from '../shared/ui/styles.ts'
+import { BUTTON_SECONDARY, DISPLAY } from '../shared/ui/styles.ts'
 
 interface AppLayoutProps {
   user: User
@@ -27,6 +27,9 @@ const ADMIN_SCREENS: typeof SCREENS = [
   { path: '/users', label: 'Usuarios' },
   { path: '/audit', label: 'Bitácora' },
 ]
+
+const NAV_LINK =
+  'border-b-3 py-1 font-medium transition-colors border-transparent text-ink-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink'
 
 export function AppLayout({ user, onLogout }: AppLayoutProps) {
   const navigate = useNavigate()
@@ -52,13 +55,16 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-3 print:hidden">
-        <p className="text-lg font-semibold tracking-tight">QExpress</p>
-        <nav aria-label="Principal" className="flex flex-wrap gap-4">
+      <header className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-line px-4 py-4 sm:px-6 print:hidden">
+        <p className={`${DISPLAY} text-xl`}>Autoservicio Express</p>
+        <nav
+          aria-label="Principal"
+          className="order-last flex w-full flex-wrap gap-x-6 gap-y-1 xl:order-none xl:w-auto"
+        >
           {(user.role === 'admin' ? [...SCREENS, ...ADMIN_SCREENS] : SCREENS).map((screen) => (
-            <Link key={screen.path} to={screen.path} className={LINK}>
+            <NavLink key={screen.path} to={screen.path} end={screen.path === '/'} className={NAV_LINK}>
               {screen.label}
-            </Link>
+            </NavLink>
           ))}
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-3">
@@ -77,7 +83,7 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl p-6 print:max-w-none print:p-0">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 print:max-w-none print:p-0">
         <Outlet context={user} />
       </main>
     </div>

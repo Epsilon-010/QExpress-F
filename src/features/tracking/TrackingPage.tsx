@@ -5,7 +5,7 @@ import type { OrderStatus, TrackedOrder } from '../../shared/api/types.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { DISPLAY, PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { damageTypeLabel, viewLabel } from '../orders/damageRules.ts'
 import { DamageViews } from '../orders/DamageViews.tsx'
 import { folioLabel, formatMoment, statusLabel } from '../orders/orderLabels.ts'
@@ -54,7 +54,7 @@ function OrderProgress({ order }: { order: TrackedOrder }) {
 
       <output
         aria-label="Estado del vehículo"
-        className="rounded border border-line bg-surface p-6 text-xl font-semibold text-accent"
+        className={`${DISPLAY} rounded-sm bg-accent p-6 text-2xl text-accent-ink`}
       >
         {customerStatus(order.status)}
       </output>
@@ -110,7 +110,7 @@ function ListSection({ title, lines, empty, children }: ListSectionProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 id={titleId} className="text-lg font-semibold">
+      <h2 id={titleId} className={SECTION_TITLE}>
         {title}
       </h2>
       {children}
