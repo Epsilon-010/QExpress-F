@@ -38,7 +38,7 @@ export function CustomerDetailPage() {
               Nueva orden
             </Link>
           </div>
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-sm bg-surface p-6 md:grid-cols-3 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl bg-surface p-6 md:grid-cols-3 lg:grid-cols-4">
             {customerData(state.data).map(([label, value]) => (
               <div key={label} className="flex min-w-0 flex-col gap-0.5">
                 <dt className="text-sm text-ink-muted">{label}</dt>

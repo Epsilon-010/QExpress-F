@@ -54,7 +54,7 @@ export function DamageViews({ marks, renderOverlay }: DamageViewsProps) {
         <figure
           key={view}
           aria-labelledby={`${id}-${view}`}
-          className="flex flex-col gap-2 rounded-sm bg-surface p-3"
+          className="flex flex-col gap-2 rounded-2xl bg-surface p-3"
         >
           <figcaption id={`${id}-${view}`} className="text-sm font-medium text-ink-muted">
             {label}

@@ -29,7 +29,7 @@ const ADMIN_SCREENS: typeof SCREENS = [
 ]
 
 const NAV_LINK =
-  'border-b-3 py-1 font-medium transition-colors border-transparent text-ink-muted hover:text-ink aria-[current=page]:border-accent aria-[current=page]:text-ink'
+  'rounded-full px-3.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink aria-[current=page]:bg-accent aria-[current=page]:text-accent-ink'
 
 export function AppLayout({ user, onLogout }: AppLayoutProps) {
   const navigate = useNavigate()
@@ -55,32 +55,34 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen">
-      <header className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-line px-4 py-4 sm:px-6 print:hidden">
-        <p className={`${DISPLAY} text-xl`}>Autoservicio Express</p>
-        <nav
-          aria-label="Principal"
-          className="order-last flex w-full flex-wrap gap-x-6 gap-y-1 xl:order-none xl:w-auto"
-        >
-          {(user.role === 'admin' ? [...SCREENS, ...ADMIN_SCREENS] : SCREENS).map((screen) => (
-            <NavLink key={screen.path} to={screen.path} end={screen.path === '/'} className={NAV_LINK}>
-              {screen.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-3">
-          <ErrorAlert message={logoutFailed ? LOGOUT_ERROR_MESSAGE : null} />
-          <p className="text-sm">
-            <span className="font-medium">{user.name}</span>{' '}
-            <span className="text-ink-muted">{roleLabel(user.role)}</span>
-          </p>
-          <button
-            type="button"
-            disabled={loggingOut}
-            onClick={() => void logout()}
-            className={BUTTON_SECONDARY}
+      <header className="bg-linear-to-r from-wine to-canvas print:hidden">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-4 sm:px-6">
+          <p className={`${DISPLAY} text-xl`}>Autoservicio Express</p>
+          <nav
+            aria-label="Principal"
+            className="order-last flex w-full flex-wrap gap-1 xl:order-none xl:w-auto"
           >
-            Cerrar sesión
-          </button>
+            {(user.role === 'admin' ? [...SCREENS, ...ADMIN_SCREENS] : SCREENS).map((screen) => (
+              <NavLink key={screen.path} to={screen.path} end={screen.path === '/'} className={NAV_LINK}>
+                {screen.label}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <ErrorAlert message={logoutFailed ? LOGOUT_ERROR_MESSAGE : null} />
+            <p className="text-sm">
+              <span className="font-medium">{user.name}</span>{' '}
+              <span className="text-ink-muted">{roleLabel(user.role)}</span>
+            </p>
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={() => void logout()}
+              className={BUTTON_SECONDARY}
+            >
+              Cerrar sesión
+            </button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 print:max-w-none print:p-0">

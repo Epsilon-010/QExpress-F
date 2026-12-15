@@ -8,7 +8,7 @@ import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { SelectField } from '../../shared/ui/SelectField.tsx'
-import { BUTTON_PRIMARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { BADGE, BUTTON_PRIMARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
 import { folioLabel, formatMoment, ORDER_STATUSES, statusLabel } from './orderLabels.ts'
 
 const HEADERS = ['Folio', 'Cliente', 'Vehículo', 'Placas', 'Estado', 'Ingreso', 'Entrega prometida']
@@ -63,7 +63,9 @@ export function OrdersPage() {
                 {order.vehicle.brand} {order.vehicle.model}
               </td>
               <td className={TABLE_CELL}>{textOrDash(order.vehicle.plates)}</td>
-              <td className={TABLE_CELL}>{statusLabel(order.status)}</td>
+              <td className={TABLE_CELL}>
+                <span className={BADGE}>{statusLabel(order.status)}</span>
+              </td>
               <td className={TABLE_CELL}>{formatMoment(order.received_at)}</td>
               <td className={TABLE_CELL}>{formatMoment(order.promised_at)}</td>
             </tr>

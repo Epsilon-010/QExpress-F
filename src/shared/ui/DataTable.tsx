@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
 import { ERROR_TEXT } from './styles.ts'
 
-export const TABLE_ROW = 'hover:bg-line/40 border-b border-line last:border-b-0'
+export const TABLE_ROW = 'hover:bg-raised/50 border-b border-line last:border-b-0'
 export const TABLE_CELL = 'px-4 py-3'
 
 /** A table with one header per column; the rows are its children. */
 export function DataTable({ headers, children }: { headers: readonly string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-sm bg-surface">
+    <div className="overflow-x-auto rounded-2xl bg-surface">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-line text-ink-muted">
+        <thead className="bg-wine/45 text-ink">
           <tr>
             {headers.map((header) => (
               <th key={header} scope="col" className={`${TABLE_CELL} font-medium`}>
