@@ -184,7 +184,7 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
 
       <OrderPayments
         orderId={order.id}
-        takesPayments={order.status !== 'cancelled'}
+        status={order.status}
         agreedMethod={order.payment_method}
         payments={order.payments}
         balance={order.balance}

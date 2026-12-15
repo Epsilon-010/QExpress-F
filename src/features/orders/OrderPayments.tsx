@@ -1,7 +1,8 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
-import type { OrderBalance, Payment, PaymentMethod } from '../../shared/api/types.ts'
+import type { OrderBalance, OrderStatus, Payment, PaymentMethod } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
+import { newRequestId } from '../../shared/requestId.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import { BUTTON_DANGER, BUTTON_PRIMARY } from '../../shared/ui/styles.ts'
@@ -11,8 +12,9 @@ import {
   balanceLines,
   newPaymentBody,
   newPaymentForm,
-  PAYMENT_FIELDS,
+  paymentFields,
   type PaymentFormValues,
+  paymentLimit,
   validatePaymentForm,
 } from './paymentRules.ts'
 import {
@@ -38,8 +40,8 @@ function statusText(payment: Payment): string {
 
 interface OrderPaymentsProps {
   orderId: string
-  /** Whether the order still takes payments: a cancelled one takes none. */
-  takesPayments: boolean
+  /** The status of the order: a cancelled one takes no payments, and from the end of the work on only what is owed. */
+  status: OrderStatus
   /** The way of paying agreed at the reception; a new payment starts on it. */
   agreedMethod: PaymentMethod | null
   /** Every payment of the order, oldest first, the cancelled ones included. */
@@ -53,7 +55,7 @@ interface OrderPaymentsProps {
 /** The money received for the order and what is left to pay. A payment is never deleted: it is cancelled with a reason. */
 export function OrderPayments({
   orderId,
-  takesPayments,
+  status,
   agreedMethod,
   payments,
   balance,
@@ -62,6 +64,9 @@ export function OrderPayments({
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
   const titleId = useId()
+  // The payment last sent from the open form. Sent again as it was, it keeps its id and is taken once.
+  const sent = useRef<{ data: string; id: string } | null>(null)
+  const takesPayments = status !== 'cancelled'
   // A payment that left the list while its form was open takes its form with it.
   const chosenIndex =
     panel.kind === 'cancel' ? payments.findIndex((payment) => payment.id === panel.paymentId) : -1
@@ -70,6 +75,7 @@ export function OrderPayments({
   const adding = takesPayments && panel.kind === 'add'
 
   function open(next: Panel) {
+    sent.current = null
     change.clearError()
     setPanel(next)
   }
@@ -82,14 +88,24 @@ export function OrderPayments({
   }
 
   async function add(values: PaymentFormValues) {
+    const body = newPaymentBody(values)
+    const data = JSON.stringify(body)
+    if (sent.current?.data !== data) sent.current = { data, id: newRequestId() }
+    const { id } = sent.current
     settle(
       await change.send(() =>
         api.POST('/api/v1/orders/{order_id}/payments', {
           params: { path: { order_id: orderId } },
-          body: newPaymentBody(values),
+          body: { ...body, request_id: id },
         }),
       ),
     )
+  }
+
+  function leaveNewPayment() {
+    // A payment that failed may have been taken all the same: the stored ones are read before another is written.
+    if (change.error !== null) onChanged()
+    open(CLOSED)
   }
 
   async function cancel(payment: Payment, { reason }: CancelFormValues) {
@@ -122,12 +138,12 @@ export function OrderPayments({
       {adding ? (
         <PanelSection title="Nuevo pago">
           <TextForm
-            fields={PAYMENT_FIELDS}
+            fields={paymentFields(balance)}
             initialValues={newPaymentForm(agreedMethod)}
-            validate={validatePaymentForm}
+            validate={(values) => validatePaymentForm(values, paymentLimit(status, balance))}
             saving={change.saving}
             onSubmit={(values) => void add(values)}
-            onCancel={() => open(CLOSED)}
+            onCancel={leaveNewPayment}
           />
         </PanelSection>
       ) : null}

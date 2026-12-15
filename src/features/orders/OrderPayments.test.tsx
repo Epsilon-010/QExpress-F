@@ -21,6 +21,8 @@ const PAY = `POST ${ORDER_PATH}/payments`
 const CANCEL_1 = `POST ${ORDER_PATH}/payments/${payment1.id}/cancel`
 const CATALOG = 'GET /api/v1/inventory-concepts'
 
+const A_UUID: unknown = expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+
 const HEADERS = ['N.º', 'Fecha', 'Forma de pago', 'Monto', 'Recibió', 'Estado']
 
 const paid: Order = {
@@ -156,7 +158,9 @@ describe('payments of an order', () => {
     await save(user)
 
     await formClosed()
-    expect(callsTo(PAY).map((call) => call.body)).toEqual([{ method: 'cash', amount_cents: 100000 }])
+    expect(callsTo(PAY).map((call) => call.body)).toEqual([
+      { method: 'cash', amount_cents: 100000, request_id: A_UUID },
+    ])
     expect(callsTo(ORDER)).toHaveLength(2)
     expect(listedPayments()).toEqual([ROW_1])
     expect(balance().at(-1)).toBe('Por pagar $1,450.50')
@@ -186,7 +190,9 @@ describe('payments of an order', () => {
     await save(user)
 
     await formClosed()
-    expect(callsTo(PAY).map((call) => call.body)).toEqual([{ method: 'cash', amount_cents: cents }])
+    expect(callsTo(PAY).map((call) => call.body)).toEqual([
+      { method: 'cash', amount_cents: cents, request_id: A_UUID },
+    ])
   })
 
   it('records a payment with its method and the date that was written', async () => {
@@ -200,7 +206,12 @@ describe('payments of an order', () => {
 
     await formClosed()
     expect(callsTo(PAY).map((call) => call.body)).toEqual([
-      { method: 'card', amount_cents: 50050, paid_at: new Date('2026-12-15T12:30').toISOString() },
+      {
+        method: 'card',
+        amount_cents: 50050,
+        paid_at: new Date('2026-12-15T12:30').toISOString(),
+        request_id: A_UUID,
+      },
     ])
   })
 
@@ -350,6 +361,113 @@ describe('payments of an order', () => {
     expect(payments().getByRole('alert')).toHaveTextContent('Ese pago ya está cancelado')
     expect(payments().queryByLabelText('Motivo de la cancelación')).not.toBeInTheDocument()
     expect(payments().getByRole('button', { name: 'Registrar pago' })).toBeEnabled()
+  })
+
+  describe('sent more than once', () => {
+    const idsOf = (calls: readonly { body: unknown }[]) =>
+      calls.map(({ body }) =>
+        typeof body === 'object' && body !== null && 'request_id' in body ? body.request_id : undefined,
+      )
+
+    it('keeps its id on a retry, and takes a new one when the amount, the method or the date changes', async () => {
+      const { callsTo, user } = await openOrder(order1, { [PAY]: () => new TypeError('Failed to fetch') })
+      const sendAgain = async (times: number) => {
+        await save(user)
+        await waitFor(() => expect(callsTo(PAY)).toHaveLength(times))
+        await payments().findByRole('button', { name: 'Guardar' })
+      }
+
+      await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
+      await user.type(payments().getByLabelText('Monto'), '10')
+      await sendAgain(1)
+      await sendAgain(2)
+      await user.type(payments().getByLabelText('Monto'), '0')
+      await sendAgain(3)
+      await user.selectOptions(payments().getByLabelText('Forma de pago'), 'Tarjeta')
+      await sendAgain(4)
+      fireEvent.change(payments().getByLabelText('Fecha del pago'), { target: { value: '2026-12-15T12:30' } })
+      await sendAgain(5)
+      await sendAgain(6)
+
+      const [first, second, amount, method, date, last] = idsOf(callsTo(PAY))
+      expect(second).toBe(first)
+      expect(last).toBe(date)
+      expect(new Set([first, amount, method, date]).size).toBe(4)
+    })
+
+    it('takes a new id for the next payment, even one with the same data', async () => {
+      const { callsTo, user } = await openOrder(order1, { [PAY]: () => json(201, paid) })
+
+      const pay = async () => {
+        await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
+        await user.type(payments().getByLabelText('Monto'), '10')
+        await save(user)
+        await formClosed()
+      }
+      await pay()
+      await pay()
+
+      expect(callsTo(PAY)).toHaveLength(2)
+
+      const [first, second] = idsOf(callsTo(PAY))
+      expect(second).toEqual(A_UUID)
+      expect(second).not.toBe(first)
+    })
+
+    it('reads the order again when the form is left after a failure, in case the payment was taken', async () => {
+      const { callsTo, user } = await openOrder(order1, {
+        [ORDER]: inOrder(
+          () => json(200, order1),
+          () => json(200, { ...paid, payments: [payment1] }),
+        ),
+        [PAY]: () => new TypeError('Failed to fetch'),
+      })
+
+      await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
+      await user.type(payments().getByLabelText('Monto'), '1000')
+      await save(user)
+      await payments().findByRole('alert')
+      expect(callsTo(ORDER)).toHaveLength(1)
+      await user.click(payments().getByRole('button', { name: 'Cancelar' }))
+
+      await waitFor(() => expect(listedPayments()).toEqual([ROW_1]))
+    })
+  })
+
+  it.each(['finished', 'notified', 'delivered'] as const)(
+    'shows what is owed on a %s order and refuses more than that',
+    async (status) => {
+      const { callsTo, user } = await openOrder({ ...paid, status }, { [PAY]: () => json(201, paid) })
+
+      await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
+      expect(payments().getByLabelText('Monto')).toHaveAccessibleDescription(
+        'En pesos, por ejemplo 1250.50. Por pagar: $1,450.50.',
+      )
+      await user.type(payments().getByLabelText('Monto'), '1450.51')
+      await save(user)
+      expect(payments().getByRole('alert')).toHaveTextContent('El pago no puede ser mayor a $1,450.50')
+      expect(callsTo(PAY)).toHaveLength(0)
+
+      await user.clear(payments().getByLabelText('Monto'))
+      await user.type(payments().getByLabelText('Monto'), '1450.50')
+      await save(user)
+      await formClosed()
+      expect(callsTo(PAY)).toHaveLength(1)
+    },
+  )
+
+  it('takes an advance of any amount while the work goes on', async () => {
+    const { callsTo, user } = await openOrder(
+      { ...paid, status: 'in_progress' },
+      { [PAY]: () => json(201, paid) },
+    )
+
+    await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
+    await user.type(payments().getByLabelText('Monto'), '9000')
+    await save(user)
+
+    await formClosed()
+    expect(callsTo(PAY)).toHaveLength(1)
   })
 
   it('holds the save button while the payment is on its way', async () => {

@@ -25,6 +25,11 @@ export function takesNotice(status: OrderStatus): boolean {
   return status === 'finished' || status === 'notified'
 }
 
+/** From the end of the work on, what is owed is known; before that a payment is an advance. */
+export function hasFinalPrice(status: OrderStatus): boolean {
+  return takesNotice(status) || status === 'delivered'
+}
+
 /**
  * The statuses the backend lets an order be moved to from `status`, in the order they are offered.
  * `notified` is never one of them: an order gets there when a notice is recorded.
