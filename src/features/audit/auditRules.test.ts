@@ -15,7 +15,7 @@ const lines = (
   entity_type: string,
   changes: Record<string, Change>,
   action: AuditEntry['action'] = 'update',
-) => changeLines({ entity_type, action, changes }, names)
+) => changeLines({ entity_type, action, changes }, names).map((line) => line.text)
 
 describe('the changes of an audit entry', () => {
   it('shows the old and the new value of an update', () => {
@@ -86,6 +86,22 @@ describe('the changes of an audit entry', () => {
       `${gone}: Sí → No`,
     ])
     expect(entityLabel('rocket')).toBe('rocket')
+  })
+
+  it('tells apart two fields that read the same', () => {
+    const twin = 'aaaaaaa9-aaaa-4aaa-8aaa-aaaaaaaaaaa9'
+    const present = { before: null, after: true }
+    const changes = { [`${CONCEPT}.present`]: present, [`${twin}.present`]: present }
+
+    expect(
+      changeLines(
+        { entity_type: 'order_inventory', action: 'create', changes },
+        { ...names, [twin]: 'Antena' },
+      ),
+    ).toEqual([
+      { field: `${CONCEPT}.present`, text: 'Antena: Sí' },
+      { field: `${twin}.present`, text: 'Antena: Sí' },
+    ])
   })
 
   it('lists the fields in the order of the form, not in the order they arrive', () => {

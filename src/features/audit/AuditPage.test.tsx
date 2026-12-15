@@ -154,8 +154,7 @@ describe('audit log', () => {
 
     renderApp('/audit')
 
-    expect(await screen.findByRole('banner')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Bitácora' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sin permiso' })).toBeInTheDocument()
     expect(callsTo(LOG)).toEqual([])
   })
 

@@ -205,7 +205,7 @@ function changeLine(
 export function changeLines(
   { entity_type, action, changes }: Pick<AuditEntry, 'entity_type' | 'action' | 'changes'>,
   names: Names,
-): readonly string[] {
+): readonly { field: string; text: string }[] {
   const fields = ENTITIES[entity_type]?.fields ?? {}
   const order = Object.keys(fields)
   const place = (key: string) => (key in fields ? order.indexOf(key) : order.length)
@@ -214,5 +214,5 @@ export function changeLines(
 
   return Object.entries(changes)
     .toSorted(([one], [other]) => place(one) - place(other))
-    .map(([key, change]) => changeLine(key, fieldOf(key), change, action, names))
+    .map(([key, change]) => ({ field: key, text: changeLine(key, fieldOf(key), change, action, names) }))
 }

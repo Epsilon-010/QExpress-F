@@ -134,8 +134,8 @@ function EntryRow({ entry, names }: { entry: AuditEntry; names: Record<string, s
       <td className={TABLE_CELL}>
         <ul>
           {changeLines(entry, names).map((line) => (
-            <li key={line} className="break-words">
-              {line}
+            <li key={line.field} className="break-words">
+              {line.text}
             </li>
           ))}
         </ul>
