@@ -3,9 +3,15 @@ import { PAGE_SIZE } from './listQuery.ts'
 import { BUTTON_SECONDARY } from './styles.ts'
 import { TextField } from './TextField.tsx'
 
+interface SearchBoxProps {
+  label: string
+  initialText?: string
+  onSearch: (text: string) => void
+}
+
 /** A search field with its button; searching starts when the form is sent, with the text trimmed. */
-export function SearchBox({ label, onSearch }: { label: string; onSearch: (text: string) => void }) {
-  const [text, setText] = useState('')
+export function SearchBox({ label, initialText = '', onSearch }: SearchBoxProps) {
+  const [text, setText] = useState(initialText)
 
   function submit(event: FormEvent) {
     event.preventDefault()

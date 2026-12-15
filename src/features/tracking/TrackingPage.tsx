@@ -5,7 +5,7 @@ import type { OrderStatus, TrackedOrder } from '../../shared/api/types.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { DISPLAY, PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { damageTypeLabel, viewLabel } from '../orders/damageRules.ts'
 import { DamageViews } from '../orders/DamageViews.tsx'
 import { folioLabel, formatMoment, statusLabel } from '../orders/orderLabels.ts'
@@ -54,7 +54,7 @@ function OrderProgress({ order }: { order: TrackedOrder }) {
 
       <output
         aria-label="Estado del vehículo"
-        className={`${DISPLAY} rounded-2xl bg-linear-to-br from-accent to-wine p-6 text-3xl text-accent-ink`}
+        className={'rounded-xl bg-accent p-6 text-2xl font-semibold text-accent-ink'}
       >
         {customerStatus(order.status)}
       </output>

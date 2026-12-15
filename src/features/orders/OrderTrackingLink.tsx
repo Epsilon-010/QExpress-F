@@ -9,6 +9,7 @@ import {
   BUTTON_SECONDARY,
   INPUT,
   LINK,
+  PANEL,
   SECTION_TITLE,
 } from '../../shared/ui/styles.ts'
 import { formatMoment } from './orderLabels.ts'
@@ -45,7 +46,7 @@ export function OrderTrackingLink({ orderId, link, onChanged }: OrderTrackingLin
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+    <section aria-labelledby={titleId} className={`${PANEL} flex flex-col gap-4 p-6`}>
       <div className="flex items-center justify-between gap-4">
         <h2 id={titleId} className={SECTION_TITLE}>
           Enlace del cliente
@@ -71,7 +72,7 @@ export function OrderTrackingLink({ orderId, link, onChanged }: OrderTrackingLin
       </p>
 
       {replacing ? (
-        <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+        <div className="flex flex-col gap-3 rounded-lg bg-canvas p-4">
           <p className="text-sm">
             El enlace anterior dejará de funcionar. Tendrás que enviar el nuevo al cliente.
           </p>

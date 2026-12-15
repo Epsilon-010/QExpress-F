@@ -6,7 +6,7 @@ interface RecordedCall {
   body: unknown
 }
 
-type Reply = (call: RecordedCall) => Response | Error | Promise<Response>
+type Reply = (call: RecordedCall & { url: string }) => Response | Error | Promise<Response>
 
 /** Routes are keyed as "METHOD /path", for example "GET /api/v1/users". */
 type Routes = Record<string, Reply>
@@ -57,7 +57,7 @@ export function stubApi(routes: Routes) {
     queries.push(Object.fromEntries(new URL(input.url).searchParams))
     const reply = routes[`${call.method} ${call.path}`]
     if (!reply) throw new Error(`Unexpected request: ${call.method} ${call.path}`)
-    const result = await reply(call)
+    const result = await reply({ ...call, url: input.url })
     if (result instanceof Error) throw result
     return result
   })

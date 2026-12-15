@@ -113,7 +113,7 @@ export function OrderInventory({ orderId, stored, editable }: OrderInventoryProp
       <ErrorAlert message={catalog.state?.error} />
       {concepts ? (
         <form noValidate onSubmit={(event) => void save(event, concepts)} className="flex flex-col gap-4">
-          <div className="grid gap-6 rounded-2xl bg-surface p-6 md:grid-cols-3">
+          <div className="grid gap-6 rounded-xl bg-surface shadow-xs p-6 md:grid-cols-3">
             {SECTIONS.map((section) => (
               <div key={section.key} className="flex flex-col gap-3">
                 <h3 className="font-semibold">{section.label}</h3>

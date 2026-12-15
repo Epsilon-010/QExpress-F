@@ -8,7 +8,7 @@ import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_SECONDARY, LINK, PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_SECONDARY, LINK, PAGE_TITLE, PANEL, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
 import { OrderDamage } from './OrderDamage.tsx'
@@ -68,7 +68,7 @@ export function OrderDetailPage() {
   if (state === null) return <LoadingScreen />
 
   return (
-    <section className="flex flex-col gap-10">
+    <section className="flex flex-col gap-8">
       <Link to="/orders" className={`${LINK} self-start`}>
         Volver a órdenes
       </Link>
@@ -151,7 +151,7 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
 
       <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl bg-surface p-6 md:grid-cols-3 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-xl bg-surface shadow-xs p-6 md:grid-cols-3 lg:grid-cols-4">
         {orderData(order).map(([label, value]) => (
           <div key={label} className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-sm text-ink-muted">{label}</dt>
@@ -189,7 +189,7 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
         onChanged={onChanged}
       />
 
-      <section className="flex flex-col gap-3">
+      <section className={`${PANEL} flex flex-col gap-3 p-6`}>
         <h2 id={timelineId} className={SECTION_TITLE}>
           Seguimiento
         </h2>

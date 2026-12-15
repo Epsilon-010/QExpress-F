@@ -1,29 +1,34 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/red-hat-display';
-@import '@fontsource-variable/red-hat-text';
+@import '@fontsource-variable/inter';
 
 /*
- * The look of the workshop: reds that go from the brand red down to wine and almost black. Components use these tokens only.
- * Red is for the brand and for actions, so problems are amber: an error must not look like a button.
+ * The look of the workshop: white panels on light gray, a black menu and the red of the brand, always flat.
+ * Components use these tokens only. Red is for the brand and for actions, so problems are amber: an error
+ * must not look like a button.
  */
 @theme {
-  --color-canvas: #0a0405;
-  --color-glow: #2c0a10;
-  --color-surface: #1a0c0f;
-  --color-raised: #451a21;
-  --color-wine: #5a0d18;
-  --color-field: #0d0607;
-  --color-ink: #fffafa;
-  --color-ink-muted: #c6b1b4;
-  --color-line: #43242a;
-  --color-field-line: #8c666c;
-  --color-accent: #d31322;
-  --color-accent-strong: #a00c19;
+  --color-canvas: #f4f4f5;
+  --color-surface: #ffffff;
+  --color-raised: #efeff1;
+  --color-field: #ffffff;
+  --color-ink: #18181b;
+  --color-ink-muted: #5c5c66;
+  --color-line: #e4e4e7;
+  --color-field-line: #8a8a94;
+  --color-accent: #c8101e;
+  --color-accent-strong: #9b0c17;
   --color-accent-ink: #ffffff;
-  --color-ok: #4ade80;
-  --color-danger: #ffb224;
-  --font-sans: 'Red Hat Text Variable', system-ui, 'Segoe UI', sans-serif;
-  --font-display: 'Red Hat Display Variable', var(--font-sans);
+  --color-ok: #166534;
+  --color-danger: #92400e;
+  --font-sans: 'Inter Variable', system-ui, 'Segoe UI', sans-serif;
+
+  /* The stages of an order, from black to the red of the brand. */
+  --color-stage-1: #18181b;
+  --color-stage-2: #3d1218;
+  --color-stage-3: #5f111c;
+  --color-stage-4: #81111d;
+  --color-stage-5: #a4111e;
+  --color-stage-6: #c8101e;
 
   /* The printed order copies the paper form, whatever the look of the app is. */
   --color-sheet: #ffffff;
@@ -34,15 +39,15 @@
 }
 
 body {
-  background: linear-gradient(var(--color-glow), var(--color-canvas) 36rem) no-repeat var(--color-canvas);
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
 
-/* Native controls (lists, date pickers, scrollbars) follow the dark look, but never the printed page. */
+/* Native controls (lists, date pickers, scrollbars) follow the look of the app, but never the printed page. */
 @media screen {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     accent-color: var(--color-accent);
   }
 }
@@ -53,27 +58,31 @@ body {
   }
 }
 
+/* The black areas, the menu and the login: the same components, with the tokens turned around. */
+@utility on-dark {
+  --color-canvas: #111113;
+  --color-surface: #1c1c1f;
+  --color-raised: #26262a;
+  --color-field: #1c1c1f;
+  --color-ink: #ffffff;
+  --color-ink-muted: #b4b4bc;
+  --color-line: #2e2e33;
+  --color-field-line: #7c7c86;
+  --color-ok: #4ade80;
+  --color-danger: #fbbf24;
+  color-scheme: dark;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 3px;
 }
 
-/* The ribbon of the login unrolls once, when the page opens. */
-@utility ribbon-unroll {
-  animation: ribbon-unroll 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes ribbon-unroll {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
+/* The header of a stage on the home page: an arrow that points to the next one. */
+@utility stage-arrow {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
 }
 
 /* No page margin, so the browser adds no address nor date of its own; the sheet has its own margin. */

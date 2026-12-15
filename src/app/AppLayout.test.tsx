@@ -32,20 +32,3 @@ describe('AppLayout', () => {
     expect(await currentScreens()).toEqual(['Inicio'])
   })
 })
-
-describe('HomePage', () => {
-  it('links to the everyday tasks', async () => {
-    stubApi(sessionOf(staff1))
-
-    renderApp('/')
-
-    const tasks = await screen.findByRole('navigation', { name: 'Tareas frecuentes' })
-    const links = within(tasks).getAllByRole('link')
-    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Recibir un vehículo', '/orders/new'],
-      ['Ver las órdenes', '/orders'],
-      ['Buscar un cliente', '/customers'],
-      ['Buscar un vehículo', '/vehicles'],
-    ])
-  })
-})

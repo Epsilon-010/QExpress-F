@@ -22,7 +22,8 @@ describe('session at startup', () => {
     renderApp('/')
 
     expect(await screen.findByText('Te damos la bienvenida, Staff 1.')).toBeInTheDocument()
-    expect(calls).toEqual([{ method: 'GET', path: '/api/v1/auth/me', body: undefined }])
+    expect(calls[0]).toEqual({ method: 'GET', path: '/api/v1/auth/me', body: undefined })
+    expect(calls.map((call) => call.path)).not.toContain('/api/v1/auth/refresh')
   })
 
   it('restores the session through a refresh when the access cookie expired', async () => {

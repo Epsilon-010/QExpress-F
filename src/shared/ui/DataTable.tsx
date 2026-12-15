@@ -7,9 +7,9 @@ export const TABLE_CELL = 'px-4 py-3'
 /** A table with one header per column; the rows are its children. */
 export function DataTable({ headers, children }: { headers: readonly string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl bg-surface">
+    <div className="overflow-x-auto rounded-xl bg-surface shadow-xs">
       <table className="w-full text-left text-sm">
-        <thead className="bg-wine/45 text-ink">
+        <thead className="border-b border-line text-ink-muted">
           <tr>
             {headers.map((header) => (
               <th key={header} scope="col" className={`${TABLE_CELL} font-medium`}>
