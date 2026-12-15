@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react'
 import type {
-  Customer,
   DamageMark,
   DamageView,
   FuelLevel,
   InventoryConcept,
   Order,
-  Vehicle,
 } from '../../shared/api/types.ts'
 import { CarOutline } from './CarOutline.tsx'
 import { damageTypeLabel, viewLabel } from './damageRules.ts'
@@ -83,8 +81,6 @@ function Signature({ children }: { children?: ReactNode }) {
 interface OrderPaperProps {
   order: Order
   concepts: readonly InventoryConcept[]
-  customer: Customer
-  vehicle: Vehicle
 }
 
 /**
@@ -93,7 +89,8 @@ interface OrderPaperProps {
  *
  * The blocks of the page are not flex items: browsers overlap those when a long order takes two pages.
  */
-export function OrderPaper({ order, concepts, customer, vehicle }: OrderPaperProps) {
+export function OrderPaper({ order, concepts }: OrderPaperProps) {
+  const { customer, vehicle } = order
   const folio = folioLabel(order.folio_number)
   const columns = PRINTED_SECTIONS.map(({ section, title }) => ({
     section,

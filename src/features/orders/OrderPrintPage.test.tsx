@@ -5,7 +5,6 @@ import { json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   admin1,
   antennaConcept,
-  customer1,
   damageMark1,
   damageMark2,
   matsConcept,
@@ -13,7 +12,6 @@ import {
   order1,
   otherConcept,
   staff1,
-  vehicle1,
   workItem1,
   workItem2,
 } from '../../test/fixtures.ts'
@@ -23,8 +21,6 @@ import { printedDate, printedTime } from './orderPrintRules.ts'
 
 const ORDER = `GET /api/v1/orders/${order1.id}`
 const CATALOG = 'GET /api/v1/inventory-concepts'
-const CUSTOMER = `GET /api/v1/customers/${customer1.id}`
-const VEHICLE = `GET /api/v1/vehicles/${vehicle1.id}`
 
 const fullOrder: Order = {
   ...order1,
@@ -49,8 +45,6 @@ function stubOrder(order: Order, routes: Parameters<typeof stubApi>[0] = {}, acc
     ...sessionOf(account),
     [ORDER]: () => json(200, order),
     [CATALOG]: () => json(200, { items: [antennaConcept, matsConcept, otherConcept], total: 3 }),
-    [CUSTOMER]: () => json(200, customer1),
-    [VEHICLE]: () => json(200, vehicle1),
     ...routes,
   })
 }
@@ -154,6 +148,24 @@ describe('printed order', () => {
     ])
   })
 
+  it('prints the customer and the vehicle the order keeps, without asking the catalogs', async () => {
+    const { calls } = stubOrder({
+      ...order1,
+      status: 'delivered',
+      customer: { ...order1.customer, address: 'Old street 1', postal_code: null, rfc: null },
+      vehicle: { ...order1.vehicle, engine_number: 'OLD001' },
+    })
+    renderApp(`/orders/${order1.id}/print`)
+    const sheet = await screen.findByRole('article', { name: 'Orden de servicio G-12' })
+
+    const valueOf = (term: string) => within(sheet).getByText(term).nextElementSibling?.textContent
+    expect(valueOf('Dirección:')).toBe('Old street 1')
+    expect(valueOf('C.P.')).toBe('')
+    expect(valueOf('R.F.C.')).toBe('')
+    expect(valueOf('N° de Motor:')).toBe('OLD001')
+    expect(calls.filter((call) => /\/(customers|vehicles)\//.test(call.path))).toEqual([])
+  })
+
   it('marks the inventory under SI and NO, with the fuel level and the headings of the form', async () => {
     const { sheet } = await openSheet(fullOrder)
 
@@ -235,8 +247,6 @@ describe('printed order', () => {
   it.each([
     ['order', ORDER],
     ['catalog', CATALOG],
-    ['customer', CUSTOMER],
-    ['vehicle', VEHICLE],
   ])('prints nothing when the %s cannot be read', async (_name, route) => {
     stubOrder(order1, { [route]: () => problem(404, 'Not found') })
 

@@ -26,21 +26,8 @@ export function OrderPrintPage() {
   )
 }
 
-/** The order carries a summary of the customer and the vehicle; the form also prints the rest of their data. */
-async function readDetails(order: Order) {
-  const [catalog, customer, vehicle] = await Promise.all([
-    api.GET('/api/v1/inventory-concepts'),
-    api.GET('/api/v1/customers/{customer_id}', { params: { path: { customer_id: order.customer.id } } }),
-    api.GET('/api/v1/vehicles/{vehicle_id}', { params: { path: { vehicle_id: order.vehicle.id } } }),
-  ])
-  if (catalog.data && customer.data && vehicle.data) {
-    return { data: { concepts: catalog.data.items, customer: customer.data, vehicle: vehicle.data } }
-  }
-  return { error: catalog.error ?? customer.error ?? vehicle.error }
-}
-
 function PrintableOrder({ order }: { order: Order }) {
-  const { state } = useLoaded(order.id, () => readDetails(order))
+  const { state } = useLoaded(order.id, () => api.GET('/api/v1/inventory-concepts'))
 
   if (state === null) return <LoadingScreen />
   if (state.data === null) return <ErrorAlert message={state.error} />
@@ -57,7 +44,7 @@ function PrintableOrder({ order }: { order: Order }) {
         Imprimir
       </button>
       <div className="overflow-x-auto print:overflow-visible">
-        <OrderPaper order={order} {...state.data} />
+        <OrderPaper order={order} concepts={state.data.items} />
       </div>
     </>
   )
