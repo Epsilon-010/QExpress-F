@@ -54,6 +54,7 @@ describe('new order', () => {
     await user.type(screen.getByLabelText('Torre'), ' T1 ')
     await user.type(screen.getByLabelText('Color'), 'Red')
     await user.type(screen.getByLabelText('Teléfono para avisar'), '555 000 1122')
+    await user.selectOptions(screen.getByLabelText('Forma de pago'), 'Transferencia')
     await user.type(screen.getByLabelText('Notas'), 'Check brakes')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -69,6 +70,7 @@ describe('new order', () => {
         tower: 'T1',
         color_tag: 'Red',
         notify_phone: '555 000 1122',
+        payment_method: 'transfer',
         notes: 'Check brakes',
       },
     ])

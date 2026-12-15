@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Order } from '../../shared/api/types.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
@@ -65,6 +65,7 @@ describe('order detail', () => {
       Torre: 'T1',
       Color: 'Red',
       'Teléfono para avisar': '555 444 5566',
+      'Forma de pago': '—',
       Notas: 'Check brakes',
     })
     expect(screen.getByRole('link', { name: 'Customer 1' })).toHaveAttribute(
@@ -91,7 +92,20 @@ describe('order detail', () => {
     })
 
     const values = screen.getAllByRole('definition').map((value) => value.textContent)
-    expect(values.slice(-7)).toEqual(['—', '—', '—', '—', '—', '—', '—'])
+    expect(values.slice(-8)).toEqual(['—', '—', '—', '—', '—', '—', '—', '—'])
+  })
+
+  it.each([
+    ['cash', 'Efectivo'],
+    ['card', 'Tarjeta'],
+    ['transfer', 'Transferencia'],
+    ['other', 'Otro'],
+  ] as const)('shows the payment method "%s" of the order as "%s"', async (method, label) => {
+    await openOrder({ ...order1, payment_method: method })
+
+    const terms = screen.getAllByRole('term').map((term) => term.textContent)
+    const values = screen.getAllByRole('definition').map((value) => value.textContent)
+    expect(values[terms.indexOf('Forma de pago')]).toBe(label)
   })
 
   it('explains that the order does not exist', async () => {
@@ -146,6 +160,38 @@ describe('order detail', () => {
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(callsTo(UPDATE).map((call) => call.body)).toEqual([{ fuel_level: '', notes: '' }])
+  })
+
+  it('sets the payment method of the order and clears it with the empty choice', async () => {
+    const withCard: Order = { ...order1, payment_method: 'card' }
+    const { callsTo, user } = await openOrder(order1, {
+      [ORDER]: inOrder(
+        () => json(200, order1),
+        () => json(200, withCard),
+      ),
+      [UPDATE]: () => json(200, withCard),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
+    expect(
+      within(screen.getByLabelText('Forma de pago'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Sin registrar', 'Efectivo', 'Tarjeta', 'Transferencia', 'Otro'])
+    expect(screen.getByLabelText('Forma de pago')).toHaveValue('')
+    await user.selectOptions(screen.getByLabelText('Forma de pago'), 'Tarjeta')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    expect(await screen.findByText('Tarjeta')).toBeInTheDocument()
+    expect(callsTo(UPDATE).map((call) => call.body)).toEqual([{ payment_method: 'card' }])
+
+    await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
+    expect(screen.getByLabelText('Forma de pago')).toHaveValue('card')
+    await user.selectOptions(screen.getByLabelText('Forma de pago'), 'Sin registrar')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(callsTo(UPDATE)).toHaveLength(2))
+    expect(callsTo(UPDATE)[1]?.body).toEqual({ payment_method: '' })
   })
 
   it('sends nothing when the reception form is saved without changes', async () => {

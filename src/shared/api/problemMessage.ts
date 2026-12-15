@@ -35,6 +35,20 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
   ['That status change is not allowed', 'Ese cambio de estado no está permitido'],
   ['A reason is needed to cancel', 'Se necesita un motivo para cancelar'],
   ['A reason is only for cancelling', 'El motivo solo se usa al cancelar'],
+  [
+    'The customer is notified once the work is finished',
+    'El aviso al cliente se registra cuando el trabajo está terminado',
+  ],
+  [
+    'The notice date is outside the stay of the vehicle',
+    'La fecha del aviso debe estar entre el ingreso del vehículo y este momento',
+  ],
+  ['This order already has the most notices allowed', 'Esta orden ya tiene el máximo de avisos'],
+  ['A cancelled order takes no payments', 'Una orden cancelada no recibe pagos'],
+  ['The payment date cannot be in the future', 'La fecha del pago no puede ser futura'],
+  ['This order already has the most payments allowed', 'Esta orden ya tiene el máximo de pagos'],
+  ['Payment not found', 'Pago no encontrado'],
+  ['That payment is already cancelled', 'Ese pago ya está cancelado'],
 ])
 
 /** The message for an RFC 9457 problem answer; anything else gets the generic message. */

@@ -12,8 +12,12 @@ import { BUTTON_SECONDARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { OrderDamage } from './OrderDamage.tsx'
 import { OrderInventory } from './OrderInventory.tsx'
+import { OrderNotice } from './OrderNotice.tsx'
+import { OrderPayments } from './OrderPayments.tsx'
+import { OrderStatusPanel } from './OrderStatus.tsx'
 import { OrderWork } from './OrderWork.tsx'
-import { folioLabel, formatMoment, statusLabel } from './orderLabels.ts'
+import { folioLabel, formatMoment, paymentMethodLabel, statusLabel } from './orderLabels.ts'
+import { isClosed } from './orderStatusRules.ts'
 import {
   RECEPTION_FIELDS,
   type ReceptionFormValues,
@@ -23,9 +27,6 @@ import {
 } from './receptionFormRules.ts'
 
 const SECTION_TITLE = 'text-lg font-semibold'
-
-/** The backend refuses every change on an order that ended, so the page offers none. */
-const isOpen = (order: Order) => order.status !== 'delivered' && order.status !== 'cancelled'
 
 const orderData = (order: Order): readonly [label: string, value: ReactNode][] => [
   ['Estado', statusLabel(order.status)],
@@ -49,10 +50,14 @@ const orderData = (order: Order): readonly [label: string, value: ReactNode][] =
   ['Torre', textOrDash(order.tower)],
   ['Color', textOrDash(order.color_tag)],
   ['Teléfono para avisar', textOrDash(order.notify_phone)],
+  ['Forma de pago', order.payment_method === null ? '—' : paymentMethodLabel(order.payment_method)],
   ['Notas', textOrDash(order.notes)],
 ]
 
-/** One service order: its reception data, the inventory and the damage of the vehicle, the requested work and the steps it went through. */
+/**
+ * One service order: its status, its reception data, the inventory and the damage of the vehicle,
+ * the requested work, the notice to the customer, the payments and the steps it went through.
+ */
 export function OrderDetailPage() {
   const { orderId = '' } = useParams()
   const { state, reload } = useLoaded(orderId, () =>
@@ -77,7 +82,8 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
   const change = useChange()
   const timelineId = useId()
   const stored = receptionFormValues(order)
-  const open = isOpen(order)
+  // The backend refuses every change on an order that ended, so the page offers none.
+  const open = !isClosed(order.status)
 
   function show(next: boolean) {
     change.clearError()
@@ -124,6 +130,8 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
       ) : null}
       <ErrorAlert message={change.error} />
 
+      <OrderStatusPanel orderId={order.id} status={order.status} onChanged={onChanged} />
+
       <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded border border-line bg-surface p-6 text-sm">
         {orderData(order).map(([label, value]) => (
           <div key={label} className="contents">
@@ -142,6 +150,23 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
         items={order.work_items}
         totals={order.totals}
         editable={open}
+        onChanged={onChanged}
+      />
+
+      <OrderNotice
+        orderId={order.id}
+        status={order.status}
+        notices={order.notifications}
+        storage={order.storage}
+        onChanged={onChanged}
+      />
+
+      <OrderPayments
+        orderId={order.id}
+        takesPayments={order.status !== 'cancelled'}
+        agreedMethod={order.payment_method}
+        payments={order.payments}
+        balance={order.balance}
         onChanged={onChanged}
       />
 

@@ -109,13 +109,16 @@ const formClosed = () =>
   waitFor(() => expect(work().queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument())
 
 describe('requested work of an order', () => {
-  it('sits between the damage diagram and the timeline, and leaves the rest of the page as it was', async () => {
+  it('sits after the damage diagram and before the notice, and leaves the rest of the page as it was', async () => {
     const { callsTo } = await openOrder(worked)
 
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
+      'Estado de la orden',
       'Inventario del vehículo',
       'Daños del vehículo',
       'Trabajo solicitado',
+      'Aviso al cliente',
+      'Pagos',
       'Seguimiento',
     ])
     expect(screen.getByRole('button', { name: 'Editar recepción' })).toBeInTheDocument()

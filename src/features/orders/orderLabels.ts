@@ -1,4 +1,4 @@
-import type { OrderStatus } from '../../shared/api/types.ts'
+import type { NoticeChannel, OrderStatus, PaymentMethod } from '../../shared/api/types.ts'
 
 /** The series letter printed before the folio number on the paper order. */
 const FOLIO_SERIES = 'G'
@@ -23,9 +23,36 @@ export function statusLabel(status: OrderStatus): string {
   return ORDER_STATUSES.find((known) => known.value === status)?.label ?? status
 }
 
+/** The ways the workshop tells the customer that the vehicle is ready. */
+export const NOTICE_CHANNELS: readonly { value: NoticeChannel; label: string }[] = [
+  { value: 'call', label: 'Llamada' },
+  { value: 'message', label: 'Mensaje' },
+]
+
+export function channelLabel(channel: NoticeChannel): string {
+  return NOTICE_CHANNELS.find((known) => known.value === channel)?.label ?? channel
+}
+
+/** The ways of paying of the "Forma de pago" block of the paper order. */
+export const PAYMENT_METHODS: readonly { value: PaymentMethod; label: string }[] = [
+  { value: 'cash', label: 'Efectivo' },
+  { value: 'card', label: 'Tarjeta' },
+  { value: 'transfer', label: 'Transferencia' },
+  { value: 'other', label: 'Otro' },
+]
+
+export function paymentMethodLabel(method: PaymentMethod): string {
+  return PAYMENT_METHODS.find((known) => known.value === method)?.label ?? method
+}
+
 const MOMENT_FORMAT = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' })
 
 /** A stored date and time in the time zone of the browser; a dash when there is none. */
 export function formatMoment(moment: string | null): string {
   return moment === null ? '—' : MOMENT_FORMAT.format(new Date(moment))
+}
+
+/** The value of a `datetime-local` input as the backend takes it: the same moment with its time zone. */
+export function typedMoment(local: string): string {
+  return new Date(local).toISOString()
 }
