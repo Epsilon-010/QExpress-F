@@ -6,7 +6,13 @@ import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import {
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  ROW_BUTTON,
+  ROW_BUTTON_DANGER,
+  SECTION_TITLE,
+} from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   CANCEL_FIELDS,
@@ -165,7 +171,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
             aria-label={`Editar trabajo ${number}`}
             disabled={busy}
             onClick={() => open({ kind: 'edit', itemId: item.id })}
-            className={BUTTON_SECONDARY}
+            className={ROW_BUTTON}
           >
             Editar
           </button>
@@ -176,7 +182,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
             aria-label={`Iniciar trabajo ${number}`}
             disabled={held}
             onClick={() => void move(item, 'in_progress')}
-            className={BUTTON_SECONDARY}
+            className={ROW_BUTTON}
           >
             Iniciar
           </button>
@@ -186,7 +192,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
           aria-label={`${unfinished ? 'Terminar' : 'Reabrir'} trabajo ${number}`}
           disabled={held}
           onClick={() => void move(item, unfinished ? 'done' : 'in_progress')}
-          className={BUTTON_SECONDARY}
+          className={ROW_BUTTON}
         >
           {unfinished ? 'Terminar' : 'Reabrir'}
         </button>
@@ -195,7 +201,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
           aria-label={`Cancelar trabajo ${number}`}
           disabled={held}
           onClick={() => open({ kind: 'cancel', itemId: item.id })}
-          className={BUTTON_DANGER}
+          className={ROW_BUTTON_DANGER}
         >
           Cancelar trabajo
         </button>

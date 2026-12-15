@@ -11,6 +11,8 @@ import {
   ERROR_TEXT,
   PAGE_TITLE,
   PANEL,
+  ROW_BUTTON,
+  ROW_BUTTON_DANGER,
 } from '../../shared/ui/styles.ts'
 import { roleLabel } from '../auth/roleLabels.ts'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
@@ -235,7 +237,7 @@ function UsersTable({ users, busyId, onOpen }: UsersTableProps) {
                     aria-label={`Editar ${user.name}`}
                     disabled={user.id === busyId}
                     onClick={() => onOpen({ kind: 'edit', user })}
-                    className={BUTTON_SECONDARY}
+                    className={ROW_BUTTON}
                   >
                     Editar
                   </button>
@@ -244,7 +246,7 @@ function UsersTable({ users, busyId, onOpen }: UsersTableProps) {
                     aria-label={`Eliminar ${user.name}`}
                     disabled={user.id === busyId}
                     onClick={() => onOpen({ kind: 'delete', user })}
-                    className={BUTTON_DANGER}
+                    className={ROW_BUTTON_DANGER}
                   >
                     Eliminar
                   </button>

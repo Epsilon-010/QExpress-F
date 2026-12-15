@@ -54,7 +54,7 @@ function OrderProgress({ order }: { order: TrackedOrder }) {
 
       <output
         aria-label="Estado del vehículo"
-        className={'rounded-xl bg-accent p-6 text-2xl font-semibold text-accent-ink'}
+        className="rounded-2xl bg-accent p-6 text-2xl font-semibold text-accent-ink"
       >
         {customerStatus(order.status)}
       </output>

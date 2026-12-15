@@ -15,7 +15,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { roleLabel } from '../features/auth/roleLabels.ts'
 import type { User } from '../shared/api/types.ts'
 import { ErrorAlert } from '../shared/ui/DataTable.tsx'
-import { BUTTON_SECONDARY, INPUT } from '../shared/ui/styles.ts'
+import { BUTTON_SECONDARY } from '../shared/ui/styles.ts'
 
 interface AppLayoutProps {
   user: User
@@ -41,7 +41,7 @@ const ADMIN_SCREENS: typeof SCREENS = [
 ]
 
 const NAV_LINK =
-  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-raised hover:text-ink aria-[current=page]:bg-accent aria-[current=page]:text-accent-ink'
+  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium whitespace-nowrap text-ink-muted transition-colors hover:bg-raised hover:text-ink aria-[current=page]:bg-accent aria-[current=page]:text-accent-ink'
 
 export function AppLayout({ user, onLogout }: AppLayoutProps) {
   const navigate = useNavigate()
@@ -71,7 +71,7 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
       <header className="contents print:hidden">
         <div className="on-dark flex flex-col gap-3 px-4 py-4 lg:sticky lg:top-0 lg:row-span-2 lg:h-screen lg:gap-6 lg:overflow-y-auto lg:px-3 lg:py-5">
           <div className="flex items-center gap-3 lg:px-2">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-ink">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink">
               <CarFront aria-hidden="true" className="size-5" />
             </span>
             <p className="leading-tight font-semibold">Autoservicio Express</p>
@@ -99,7 +99,7 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
               type="button"
               disabled={loggingOut}
               onClick={() => void logout()}
-              className={`${BUTTON_SECONDARY} gap-2`}
+              className={BUTTON_SECONDARY}
             >
               <LogOut aria-hidden="true" className="size-4" />
               Cerrar sesión
@@ -130,7 +130,7 @@ function OrderSearch() {
   return (
     <search className="w-full max-w-sm">
       <form onSubmit={submit} className="relative">
-        <Search aria-hidden="true" className="absolute top-3 left-3 size-4 text-ink-muted" />
+        <Search aria-hidden="true" className="absolute top-3 left-4 size-4 text-ink-muted" />
         <input
           type="search"
           aria-label="Buscar una orden"
@@ -138,7 +138,7 @@ function OrderSearch() {
           maxLength={100}
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className={`${INPUT} w-full pl-9 text-sm`}
+          className="min-h-10 w-full rounded-full bg-ink/6 pr-4 pl-10 text-sm placeholder:text-ink-muted"
         />
       </form>
     </search>

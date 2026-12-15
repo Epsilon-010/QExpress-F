@@ -14,7 +14,7 @@ export function HomePage() {
           <h1 className={PAGE_TITLE}>Inicio</h1>
           <p className="text-ink-muted">Te damos la bienvenida, {user.name}.</p>
         </div>
-        <Link to="/orders/new" className={`${BUTTON_PRIMARY} gap-2`}>
+        <Link to="/orders/new" className={BUTTON_PRIMARY}>
           <Plus aria-hidden="true" className="size-4" />
           Recibir un vehículo
         </Link>

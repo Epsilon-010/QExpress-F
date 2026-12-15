@@ -7,7 +7,7 @@ import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/Da
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, ROW_BUTTON, SECTION_TITLE } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_VEHICLE_FORM,
@@ -123,7 +123,7 @@ export function CustomerVehicles({ customerId }: { customerId: string }) {
                   aria-label={`Editar ${vehicle.brand} ${vehicle.model}`}
                   disabled={change.busyId === vehicle.id}
                   onClick={() => open({ kind: 'edit', vehicle })}
-                  className={BUTTON_SECONDARY}
+                  className={ROW_BUTTON}
                 >
                   Editar
                 </button>

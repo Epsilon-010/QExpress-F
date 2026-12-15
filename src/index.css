@@ -14,12 +14,13 @@
   --color-ink: #18181b;
   --color-ink-muted: #5c5c66;
   --color-line: #e4e4e7;
-  --color-field-line: #8a8a94;
+  --color-field-line: #92929c;
   --color-accent: #c8101e;
   --color-accent-strong: #9b0c17;
   --color-accent-ink: #ffffff;
   --color-ok: #166534;
-  --color-danger: #92400e;
+  --color-danger: #9a4508;
+  --shadow-panel: 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 16px rgb(24 24 27 / 0.04);
   --font-sans: 'Inter Variable', system-ui, 'Segoe UI', sans-serif;
 
   /* The stages of an order, from black to the red of the brand. */
@@ -78,11 +79,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: 3px;
-}
-
-/* The header of a stage on the home page: an arrow that points to the next one. */
-@utility stage-arrow {
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%);
 }
 
 /* No page margin, so the browser adds no address nor date of its own; the sheet has its own margin. */

@@ -7,7 +7,7 @@ import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/Da
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_LABEL, INPUT, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, FIELD_LABEL, INPUT, PAGE_TITLE, ROW_BUTTON } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_WORKER_FORM,
@@ -149,7 +149,7 @@ export function WorkersPage() {
                     aria-label={`Editar ${worker.name}`}
                     disabled={change.busyId === worker.id}
                     onClick={() => open({ kind: 'edit', worker })}
-                    className={BUTTON_SECONDARY}
+                    className={ROW_BUTTON}
                   >
                     Editar
                   </button>
@@ -158,7 +158,7 @@ export function WorkersPage() {
                     aria-label={`${worker.is_active ? 'Desactivar' : 'Reactivar'} ${worker.name}`}
                     disabled={change.busyId === worker.id}
                     onClick={() => void patch(worker, { is_active: !worker.is_active })}
-                    className={BUTTON_SECONDARY}
+                    className={ROW_BUTTON}
                   >
                     {worker.is_active ? 'Desactivar' : 'Reactivar'}
                   </button>

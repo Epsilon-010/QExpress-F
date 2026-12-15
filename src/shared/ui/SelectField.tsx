@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useId } from 'react'
 import { FIELD_LABEL, INPUT } from './styles.ts'
 
@@ -22,13 +23,24 @@ export function SelectField({ label, value, onChange, options }: SelectFieldProp
       <label htmlFor={id} className={FIELD_LABEL}>
         {label}
       </label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)} className={INPUT}>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className={`${INPUT} w-full appearance-none pr-10`}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute top-3 right-3.5 size-4 text-ink-muted"
+        />
+      </div>
     </div>
   )
 }
