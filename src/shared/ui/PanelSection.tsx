@@ -11,7 +11,7 @@ export function PanelSection({ title, children }: { title: string; children: Rea
   }, [])
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4 rounded-sm bg-surface p-6">
+    <section aria-labelledby={titleId} className="flex flex-col gap-4 rounded-2xl bg-surface p-6">
       <h2 id={titleId} ref={titleRef} tabIndex={-1} className={SECTION_TITLE}>
         {title}
       </h2>

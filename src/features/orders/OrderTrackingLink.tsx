@@ -71,7 +71,7 @@ export function OrderTrackingLink({ orderId, link, onChanged }: OrderTrackingLin
       </p>
 
       {replacing ? (
-        <div className="flex flex-col gap-3 rounded-sm bg-surface p-4">
+        <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
           <p className="text-sm">
             El enlace anterior dejará de funcionar. Tendrás que enviar el nuevo al cliente.
           </p>

@@ -199,9 +199,9 @@ interface UsersTableProps {
 
 function UsersTable({ users, busyId, onOpen }: UsersTableProps) {
   return (
-    <div className="overflow-x-auto rounded-sm bg-surface">
+    <div className="overflow-x-auto rounded-2xl bg-surface">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-line text-ink-muted">
+        <thead className="bg-wine/45 text-ink">
           <tr>
             <th scope="col" className="px-4 py-2 font-medium">
               Nombre

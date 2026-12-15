@@ -58,7 +58,10 @@ export function OrderStatusPanel({ orderId, status, unfinishedWork, onChanged }:
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-4 rounded-2xl bg-linear-to-r from-wine to-canvas p-6"
+    >
       <h2 id={titleId} className={SECTION_TITLE}>
         Estado de la orden
       </h2>

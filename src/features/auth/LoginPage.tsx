@@ -38,7 +38,7 @@ export function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-[3fr_2fr] lg:grid-rows-1">
+    <main className="grid min-h-screen bg-canvas grid-rows-[auto_1fr] lg:grid-cols-[3fr_2fr] lg:grid-rows-1">
       <header className="relative flex h-80 flex-col justify-between overflow-hidden p-6 sm:h-96 sm:p-8 lg:h-auto lg:p-12">
         <img
           src={redCar}
@@ -47,18 +47,16 @@ export function LoginPage() {
         />
         <div className="absolute inset-0 bg-linear-to-t from-canvas/90 via-canvas/25 to-canvas/60" />
         <LoginRibbon />
-        <h1 className={`${DISPLAY} relative text-2xl sm:text-3xl`}>Autoservicio Express</h1>
+        <h1 className={`${DISPLAY} relative text-xl sm:text-2xl`}>Autoservicio Express</h1>
         <div className="relative flex max-w-xl flex-col gap-3 pb-20 lg:pb-0">
-          <p
-            className={`${DISPLAY} text-3xl leading-[1.05] whitespace-nowrap sm:text-5xl lg:text-[2.75rem] xl:text-[3.5rem]`}
-          >
+          <p className={`${DISPLAY} text-4xl leading-[1.05] whitespace-nowrap sm:text-5xl xl:text-6xl`}>
             Del ingreso
             <br />a la entrega
           </p>
           <p className="max-w-sm sm:text-lg">Sistema de órdenes de servicio del taller.</p>
         </div>
       </header>
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12">
+      <div className="flex flex-col justify-center bg-linear-to-br from-canvas from-45% to-wine/70 px-6 py-10 sm:px-12">
         <div className="mx-auto flex w-full max-w-sm flex-col gap-8">
           <form
             noValidate
@@ -66,7 +64,7 @@ export function LoginPage() {
             aria-labelledby="login-title"
             className="flex flex-col gap-5"
           >
-            <h2 id="login-title" className={`${DISPLAY} mb-2 text-2xl sm:text-3xl`}>
+            <h2 id="login-title" className={`${DISPLAY} mb-2 text-3xl sm:text-4xl`}>
               Iniciar sesión
             </h2>
             <TextField
@@ -84,11 +82,7 @@ export function LoginPage() {
               autoComplete="current-password"
             />
             <ErrorAlert message={error} />
-            <button
-              type="submit"
-              disabled={sending}
-              className={`${BUTTON_PRIMARY} mx-1.5 mt-2 min-h-12 text-base`}
-            >
+            <button type="submit" disabled={sending} className={`${BUTTON_PRIMARY} mt-2 min-h-12 text-base`}>
               {sending ? 'Entrando…' : 'Entrar'}
             </button>
           </form>
