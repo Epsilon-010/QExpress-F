@@ -1,0 +1,152 @@
+import { type ReactNode, useId, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { api } from '../../shared/api/client.ts'
+import type { Order } from '../../shared/api/types.ts'
+import { useChange } from '../../shared/api/useChange.ts'
+import { useLoaded } from '../../shared/api/useLoaded.ts'
+import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
+import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
+import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { PanelSection } from '../../shared/ui/PanelSection.tsx'
+import { BUTTON_SECONDARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { TextForm } from '../../shared/ui/TextForm.tsx'
+import { OrderInventory } from './OrderInventory.tsx'
+import { folioLabel, formatMoment, statusLabel } from './orderLabels.ts'
+import {
+  RECEPTION_FIELDS,
+  type ReceptionFormValues,
+  receptionBody,
+  receptionFormValues,
+  validateReceptionForm,
+} from './receptionFormRules.ts'
+
+const SECTION_TITLE = 'text-lg font-semibold'
+
+/** The backend refuses every change on an order that ended, so the page offers none. */
+const isOpen = (order: Order) => order.status !== 'delivered' && order.status !== 'cancelled'
+
+const orderData = (order: Order): readonly [label: string, value: ReactNode][] => [
+  ['Estado', statusLabel(order.status)],
+  [
+    'Cliente',
+    <Link key="customer" to={`/customers/${order.customer.id}`} className={LINK}>
+      {order.customer.name}
+    </Link>,
+  ],
+  ['Teléfono del cliente', order.customer.phone],
+  ['Vehículo', `${order.vehicle.brand} ${order.vehicle.model}`],
+  ['Tipo', textOrDash(order.vehicle.type)],
+  ['Color del vehículo', textOrDash(order.vehicle.color)],
+  ['Placas', textOrDash(order.vehicle.plates)],
+  ['N.º de serie', textOrDash(order.vehicle.vin)],
+  ['Asesor', order.advisor_name],
+  ['Ingreso', formatMoment(order.received_at)],
+  ['Entrega prometida', formatMoment(order.promised_at)],
+  ['Kilometraje', order.odometer_km === null ? '—' : `${order.odometer_km} km`],
+  ['Nivel de gasolina', textOrDash(order.fuel_level)],
+  ['Torre', textOrDash(order.tower)],
+  ['Color', textOrDash(order.color_tag)],
+  ['Teléfono para avisar', textOrDash(order.notify_phone)],
+  ['Notas', textOrDash(order.notes)],
+]
+
+/** One service order: its reception data, the inventory of the vehicle and the steps it went through. */
+export function OrderDetailPage() {
+  const { orderId = '' } = useParams()
+  const { state, reload } = useLoaded(orderId, () =>
+    api.GET('/api/v1/orders/{order_id}', { params: { path: { order_id: orderId } } }),
+  )
+
+  if (state === null) return <LoadingScreen />
+
+  return (
+    <section className="flex flex-col gap-6">
+      <Link to="/orders" className={`${LINK} self-start`}>
+        Volver a órdenes
+      </Link>
+      <ErrorAlert message={state.error} />
+      {state.data ? <OrderSheet key={state.data.id} order={state.data} onChanged={reload} /> : null}
+    </section>
+  )
+}
+
+function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const change = useChange()
+  const timelineId = useId()
+  const stored = receptionFormValues(order)
+  const open = isOpen(order)
+
+  function show(next: boolean) {
+    change.clearError()
+    setEditing(next)
+  }
+
+  async function update(values: ReceptionFormValues) {
+    const changes = changedText(stored, values)
+    if (Object.keys(changes).length > 0) {
+      const accepted = await change.send(() =>
+        api.PATCH('/api/v1/orders/{order_id}', {
+          params: { path: { order_id: order.id } },
+          body: receptionBody(changes),
+        }),
+      )
+      if (!accepted) return
+      onChanged()
+    }
+    setEditing(false)
+  }
+
+  return (
+    <>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className={PAGE_TITLE}>Orden {folioLabel(order.folio_number)}</h1>
+        {open && !editing ? (
+          <button type="button" onClick={() => show(true)} className={BUTTON_SECONDARY}>
+            Editar recepción
+          </button>
+        ) : null}
+      </div>
+
+      {editing ? (
+        <PanelSection title="Editar recepción">
+          <TextForm
+            fields={RECEPTION_FIELDS}
+            initialValues={stored}
+            validate={(values) => validateReceptionForm(values, stored)}
+            saving={change.saving}
+            onSubmit={(values) => void update(values)}
+            onCancel={() => show(false)}
+          />
+        </PanelSection>
+      ) : null}
+      <ErrorAlert message={change.error} />
+
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded border border-line bg-surface p-6 text-sm">
+        {orderData(order).map(([label, value]) => (
+          <div key={label} className="contents">
+            <dt className="font-medium text-ink-muted">{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <OrderInventory orderId={order.id} stored={order.inventory} editable={open} />
+
+      <section className="flex flex-col gap-3">
+        <h2 id={timelineId} className={SECTION_TITLE}>
+          Seguimiento
+        </h2>
+        <ol aria-labelledby={timelineId} className="flex flex-col gap-1 text-sm">
+          {order.status_history.map((step) => (
+            <li key={step.id}>
+              {[statusLabel(step.to_status), formatMoment(step.changed_at), step.changed_by_name, step.note]
+                .filter(Boolean)
+                .join(' · ')}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  )
+}

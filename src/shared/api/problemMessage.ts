@@ -15,6 +15,14 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
   ['Customer not found', 'Cliente no encontrado'],
   ['Vehicle not found', 'Vehículo no encontrado'],
   ['That serial number is already registered', 'Ese número de serie ya está registrado'],
+  ['Order not found', 'Orden no encontrada'],
+  ['The vehicle does not belong to that customer', 'El vehículo no pertenece a ese cliente'],
+  [
+    'The promised date cannot be before the reception',
+    'La entrega prometida no puede ser anterior al ingreso',
+  ],
+  ['That folio number was just taken; try again', 'Ese folio se acaba de ocupar; intenta de nuevo'],
+  ['A cancelled or delivered order cannot be edited', 'Una orden cancelada o entregada no se puede editar'],
 ])
 
 /** The message for an RFC 9457 problem answer; anything else gets the generic message. */

@@ -5,6 +5,9 @@ import { RequireSession } from './app/RequireSession.tsx'
 import { CustomerDetailPage } from './features/customers/CustomerDetailPage.tsx'
 import { CustomersPage } from './features/customers/CustomersPage.tsx'
 import { LoginPage } from './features/auth/LoginPage.tsx'
+import { NewOrderPage } from './features/orders/NewOrderPage.tsx'
+import { OrderDetailPage } from './features/orders/OrderDetailPage.tsx'
+import { OrdersPage } from './features/orders/OrdersPage.tsx'
 import { RequireRole } from './features/auth/RequireRole.tsx'
 import { SessionProvider } from './features/auth/SessionProvider.tsx'
 import { UsersPage } from './features/users/UsersPage.tsx'
@@ -19,6 +22,9 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route element={<RequireSession />}>
             <Route index element={<HomePage />} />
+            <Route path="orders" element={<OrdersPage />} />
+            <Route path="orders/new" element={<NewOrderPage />} />
+            <Route path="orders/:orderId" element={<OrderDetailPage />} />
             <Route path="customers" element={<CustomersPage />} />
             <Route path="customers/:customerId" element={<CustomerDetailPage />} />
             <Route path="vehicles" element={<VehiclesPage />} />

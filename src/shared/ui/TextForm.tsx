@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from 'react'
+import { SelectField, type SelectOption } from './SelectField.tsx'
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from './styles.ts'
 import { TextField } from './TextField.tsx'
 
@@ -6,6 +7,10 @@ export interface TextFormField<K extends string> {
   key: K
   label: string
   hint?: string
+  /** A date and time picker instead of free text. */
+  type?: 'datetime-local'
+  /** When present, the field is a list of choices instead of an input. */
+  options?: readonly SelectOption[]
 }
 
 interface TextFormProps<K extends string> {
@@ -19,7 +24,7 @@ interface TextFormProps<K extends string> {
   onCancel: () => void
 }
 
-/** A form made only of text fields, with its Save and Cancel buttons. */
+/** A form whose values are all text (typed or chosen from a list), with its Save and Cancel buttons. */
 export function TextForm<K extends string>({
   fields,
   initialValues,
@@ -42,18 +47,23 @@ export function TextForm<K extends string>({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      {fields.map(({ key, label, hint }) => (
-        <TextField
-          key={key}
-          label={label}
-          type="text"
-          value={values[key]}
-          onChange={(value) => setValues((current) => ({ ...current, [key]: value }))}
-          autoComplete="off"
-          hint={hint}
-          error={errors[key]}
-        />
-      ))}
+      {fields.map(({ key, label, hint, type, options }) => {
+        const change = (value: string) => setValues((current) => ({ ...current, [key]: value }))
+        return options ? (
+          <SelectField key={key} label={label} value={values[key]} onChange={change} options={options} />
+        ) : (
+          <TextField
+            key={key}
+            label={label}
+            type={type ?? 'text'}
+            value={values[key]}
+            onChange={change}
+            autoComplete="off"
+            hint={hint}
+            error={errors[key]}
+          />
+        )
+      })}
       <div className="flex gap-3">
         <button type="submit" disabled={saving} className={BUTTON_PRIMARY}>
           {saving ? 'Guardando…' : 'Guardar'}
