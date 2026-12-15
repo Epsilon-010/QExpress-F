@@ -75,9 +75,12 @@ const OUTLINES: Record<DamageView, ReactNode> = {
   ),
 }
 
+/** What the drawing needs of a mark; the customer receives marks without their note. */
+type DrawnMark = Pick<DamageMark, 'id' | 'view' | 'x' | 'y' | 'damage_type'>
+
 interface DamageViewsProps {
   /** The marks of the order, oldest first: the number of a mark is its place in this list, from 1. */
-  marks: readonly DamageMark[]
+  marks: readonly DrawnMark[]
   /** Drawn over each view, on the same box as its outline; the screen that edits puts its controls here. */
   renderOverlay?: ((view: DamageView) => ReactNode) | undefined
 }

@@ -48,6 +48,8 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
   ['The payment date cannot be in the future', 'La fecha del pago no puede ser futura'],
   ['This order already has the most payments allowed', 'Esta orden ya tiene el máximo de pagos'],
   ['Payment not found', 'Pago no encontrado'],
+  ['This link is not valid', 'Este enlace no es válido. Pide uno nuevo al taller.'],
+  ['Too many attempts; try again later', 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.'],
   ['That payment is already cancelled', 'Ese pago ya está cancelado'],
 ])
 
