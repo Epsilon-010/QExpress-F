@@ -90,7 +90,7 @@ export function OrderDetailPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <Link to="/orders" className={`${LINK} self-start text-sm`}>
+      <Link to="/orders" className={`${LINK} -my-2.5 self-start py-2.5 text-sm`}>
         Volver a órdenes
       </Link>
       <ErrorAlert message={state.error} />
@@ -161,7 +161,10 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
         </div>
       </div>
 
-      <nav aria-label="Partes de la orden" className="-my-2 flex gap-2 overflow-x-auto py-1">
+      <nav
+        aria-label="Partes de la orden"
+        className="sticky top-0 z-30 -mx-4 -my-2 flex gap-2 overflow-x-auto bg-canvas px-4 py-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:px-0 lg:py-1"
+      >
         {PARTS.map(({ place, label }) => (
           <a key={place} href={`#${place}`} className={`${ROW_BUTTON} bg-surface`}>
             {label}

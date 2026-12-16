@@ -217,7 +217,7 @@ function ConceptAnswer({ concept, answer, editable, onAnswer }: ConceptAnswerPro
         {YES_NO.map(({ label, present }) => (
           <label
             key={label}
-            className={`${present ? 'has-checked:bg-ok' : 'has-checked:bg-ink'} relative flex min-h-8 min-w-11 items-center justify-center rounded-full px-3 font-medium text-ink-muted transition-colors has-checked:text-surface has-enabled:cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-ink`}
+            className={`${present ? 'has-checked:bg-ok' : 'has-checked:bg-ink'} relative flex min-h-8 min-w-11 max-lg:min-h-10 max-lg:min-w-13 items-center justify-center rounded-full px-3 font-medium text-ink-muted transition-colors has-checked:text-surface has-enabled:cursor-pointer has-focus-visible:outline-2 has-focus-visible:outline-ink`}
           >
             <input
               type="radio"

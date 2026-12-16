@@ -267,7 +267,7 @@ function Switch<V extends string | number>({ label, value, choices, onChange }: 
           type="button"
           aria-pressed={choice.value === value}
           onClick={() => onChange(choice.value)}
-          className="min-h-8 cursor-pointer rounded-full px-3.5 text-ink-muted transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-surface"
+          className="min-h-8 cursor-pointer rounded-full px-3.5 text-ink-muted max-lg:min-h-10 transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-surface"
         >
           {choice.label}
         </button>

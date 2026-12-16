@@ -124,7 +124,7 @@ export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamage
       id="danos"
       title="Daños del vehículo"
       Icon={CircleDot}
-      description={editable ? 'Haz clic en una vista para marcar un daño que ya trae.' : undefined}
+      description={editable ? 'Toca una vista para marcar un daño que ya trae.' : undefined}
     >
       <DamageViews
         marks={marks}
