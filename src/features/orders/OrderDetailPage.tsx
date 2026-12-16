@@ -47,7 +47,7 @@ const orderData = (order: Order): readonly [label: string, value: ReactNode][] =
       {order.customer.name}
     </Link>,
   ],
-  ['Teléfono del cliente', order.customer.phone],
+  ['Teléfono del cliente', textOrDash(order.customer.phone)],
   ['Vehículo', `${order.vehicle.brand} ${order.vehicle.model}`],
   ['Tipo', textOrDash(order.vehicle.type)],
   ['Color del vehículo', textOrDash(order.vehicle.color)],

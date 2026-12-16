@@ -38,7 +38,7 @@ export function workerFormValues(worker: Worker): WorkerFormValues {
 export function validateWorkerForm(values: WorkerFormValues) {
   return onlyErrors({
     name: requiredError(values.name, NAME_MAX, 'Escribe el nombre'),
-    phone: phoneError(values.phone, false),
+    phone: phoneError(values.phone),
     specialty: maxLengthError(values.specialty, SPECIALTY_MAX),
   })
 }

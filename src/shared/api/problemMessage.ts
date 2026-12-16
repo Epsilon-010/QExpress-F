@@ -53,6 +53,10 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
     'An order with unfinished work cannot be delivered',
     'No se puede entregar una orden con trabajos sin terminar',
   ],
+  [
+    'There is no phone to notify',
+    'Ni la orden ni el cliente tienen teléfono. Escribe el teléfono al que se avisó.',
+  ],
   ['Notice not found', 'Aviso no encontrado'],
   ['That notice is already cancelled', 'Ese aviso ya está cancelado'],
   [

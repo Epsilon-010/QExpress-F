@@ -165,18 +165,37 @@ describe('create customer', () => {
     await expect.poll(() => callsTo(LIST)).toHaveLength(2)
   })
 
+  it('registers a customer with only a name and lists it without phone', async () => {
+    const nameOnly: Customer = { ...customer1, name: 'Guest 1', phone: null, rfc: null }
+    const { user, callsTo } = await openCustomers({
+      [LIST]: inOrder(pageOf(1, customer2), pageOf(2, customer2, nameOnly)),
+      [CREATE]: () => json(201, nameOnly),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Nuevo cliente' }))
+    await user.type(screen.getByLabelText('Nombre'), 'Guest 1')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    const row = (await screen.findByRole('link', { name: 'Guest 1' })).closest('tr')
+    expect(row).toHaveTextContent('—')
+    expect(callsTo(CREATE)[0]?.body).toEqual({ name: 'Guest 1' })
+  })
+
   it('shows each validation message next to its field and sends nothing', async () => {
     const { user, callsTo } = await openCustomers({})
 
     await user.click(screen.getByRole('button', { name: 'Nuevo cliente' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Nuevo cliente' })).toHaveFocus()
+    await user.type(screen.getByLabelText('Teléfono'), '12345')
     await user.type(screen.getByLabelText('Código postal'), '123')
     await user.type(screen.getByLabelText('RFC'), 'ABC')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(screen.getByLabelText('Nombre')).toHaveAccessibleDescription('Escribe el nombre')
     expect(screen.getByLabelText('Nombre')).toHaveFocus()
-    expect(screen.getByLabelText('Teléfono')).toHaveAccessibleDescription('Escribe el teléfono')
+    expect(screen.getByLabelText('Teléfono')).toHaveAccessibleDescription(
+      'Opcional. El teléfono debe tener al menos 7 dígitos y no más de 20 caracteres',
+    )
     expect(screen.getByLabelText('Código postal')).toHaveAccessibleDescription(
       'Opcional. El código postal debe tener 5 dígitos',
     )

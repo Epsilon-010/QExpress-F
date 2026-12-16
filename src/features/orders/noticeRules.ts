@@ -16,7 +16,7 @@ export const NOTICE_FIELDS: readonly TextFormField<NoticeField>[] = [
     Icon: Phone,
     inputMode: 'tel',
     optional: true,
-    hint: 'Vacío usa el teléfono para avisar de la orden.',
+    hint: 'Vacío usa el de la orden o el del cliente.',
   },
   {
     key: 'notified_at',
@@ -32,7 +32,7 @@ export const NEW_NOTICE_FORM: NoticeFormValues = { channel: 'call', phone: '', n
 export function validateNoticeForm(values: NoticeFormValues) {
   return onlyErrors({
     channel: undefined,
-    phone: phoneError(values.phone, false),
+    phone: phoneError(values.phone),
     notified_at: undefined,
   })
 }

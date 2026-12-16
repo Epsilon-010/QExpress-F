@@ -68,6 +68,8 @@ describe('printed notice', () => {
   it('has no date yet and the phone to call when nobody was told', () => {
     expect(noticeOf(order1)).toEqual({ date: '', phone: order1.notify_phone })
     expect(noticeOf({ ...order1, notify_phone: null })).toEqual({ date: '', phone: order1.customer.phone })
+    const customer = { ...order1.customer, phone: null }
+    expect(noticeOf({ ...order1, notify_phone: null, customer })).toEqual({ date: '', phone: '' })
   })
 })
 

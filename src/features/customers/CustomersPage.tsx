@@ -50,8 +50,8 @@ export function CustomersPage() {
   }
 
   async function create(values: CustomerFormValues) {
-    const { name, phone, ...optional } = values
-    const body = { name, phone, ...filledText(optional) }
+    const { name, ...optional } = values
+    const body = { name, ...filledText(optional) }
     if (!(await change.send(() => api.POST('/api/v1/customers', { body })))) return
     setPanel(CLOSED)
     list.reload()
@@ -140,7 +140,7 @@ export function CustomersPage() {
                   </Link>
                 </span>
               </td>
-              <td className={TABLE_CELL}>{customer.phone}</td>
+              <td className={TABLE_CELL}>{textOrDash(customer.phone)}</td>
               <td className={TABLE_CELL}>{textOrDash(customer.rfc)}</td>
               <td className={TABLE_ACTIONS_CELL}>
                 <button

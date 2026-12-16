@@ -202,7 +202,7 @@ export function validateReceptionForm(
     fuel_level: undefined,
     tower: maxLengthError(values.tower, TOWER_MAX),
     color_tag: maxLengthError(values.color_tag, COLOR_TAG_MAX),
-    notify_phone: phoneError(values.notify_phone, false),
+    notify_phone: phoneError(values.notify_phone),
     payment_method: undefined,
     notes: maxLengthError(values.notes, NOTES_MAX),
   })

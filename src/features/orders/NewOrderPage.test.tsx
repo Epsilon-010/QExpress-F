@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { Vehicle } from '../../shared/api/types.ts'
+import type { Customer, Vehicle } from '../../shared/api/types.ts'
 import { choiceIn } from '../../test/choices.ts'
 import { pickMoment } from '../../test/controls.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
@@ -139,12 +139,35 @@ describe('new order', () => {
 
     expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
       'Escribe el nombre',
-      'Escribe el teléfono',
       'Escribe la marca',
       'Escribe el modelo',
     ])
     expect(screen.getByLabelText('Nombre')).toHaveFocus()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
+  })
+
+  it('receives a customer known only by its name, new or already registered', async () => {
+    const nameOnly: Customer = { ...customer1, name: 'Guest 1', phone: null, rfc: null }
+    const { callsTo } = stubApi({
+      ...receptionOf(vehicle1),
+      ...afterCreating,
+      [CUSTOMERS]: () => json(200, { items: [nameOnly], total: 1 }),
+    })
+    const { user, unmount } = renderApp('/orders/new')
+
+    await user.type(await screen.findByLabelText('Nombre'), 'Guest 1')
+    await user.type(screen.getByLabelText('Marca'), 'Brand 1')
+    await user.type(screen.getByLabelText('Modelo'), 'Model 1')
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
+    expect(callsTo(CREATE)[0]?.body).toMatchObject({ customer: { name: 'Guest 1' } })
+    expect(callsTo(CREATE)[0]?.body).not.toHaveProperty('customer.phone')
+    unmount()
+
+    renderApp('/orders/new')
+    await user.type(await screen.findByLabelText('Nombre'), 'Guest')
+    await user.click(await screen.findByRole('button', { name: 'Usar a Guest 1' }))
+    expect(await screen.findByText('Guest 1')).toBeInTheDocument()
   })
 
   it('adds another vehicle to a registered customer', async () => {

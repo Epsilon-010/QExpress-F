@@ -13,7 +13,7 @@ import { BUTTON_PRIMARY, LINK } from '../../shared/ui/styles.ts'
 import { CustomerVehicles } from '../vehicles/CustomerVehicles.tsx'
 
 const customerData = (customer: Customer): readonly [label: string, value: string][] => [
-  ['Teléfono', customer.phone],
+  ['Teléfono', textOrDash(customer.phone)],
   ['Dirección', textOrDash(customer.address)],
   ['Código postal', textOrDash(customer.postal_code)],
   ['RFC', textOrDash(customer.rfc)],

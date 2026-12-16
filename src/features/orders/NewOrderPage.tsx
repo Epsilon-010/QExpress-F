@@ -17,6 +17,7 @@ import { BUTTON_PRIMARY, BUTTON_SECONDARY, LINK } from '../../shared/ui/styles.t
 import { FieldGrid } from '../../shared/ui/TextForm.tsx'
 import {
   type CustomerFormValues,
+  customerLabel,
   EMPTY_CUSTOMER_FORM,
   validateCustomerForm,
 } from '../customers/customerFormRules.ts'
@@ -186,14 +187,14 @@ function NewOrderForm({ initialCustomer }: { initialCustomer: Customer | null })
     vehicle: VehicleFormValues
     reception: ReceptionFormValues
   }) {
-    const { name, phone, ...customerDetails } = typed.customer
+    const { name, ...customerDetails } = typed.customer
     const { brand, model, ...vehicleDetails } = typed.vehicle
     const stored = { orderId: null as string | null }
     const accepted = await change.send(async () => {
       const answer = await api.POST('/api/v1/receptions', {
         body: {
           request_id: requestId,
-          customer: customer?.id ?? { name, phone, ...filledText(customerDetails) },
+          customer: customer?.id ?? { name, ...filledText(customerDetails) },
           vehicle:
             vehicleChoice === null || vehicleChoice === NEW_VEHICLE
               ? { brand, model, ...filledText(vehicleDetails) }
@@ -226,9 +227,7 @@ function NewOrderForm({ initialCustomer }: { initialCustomer: Customer | null })
         {customer ? (
           <div className="flex items-center gap-3">
             <Initials name={customer.name} />
-            <p className="min-w-0 font-medium">
-              {customer.name} · {customer.phone}
-            </p>
+            <p className="min-w-0 font-medium">{customerLabel(customer)}</p>
           </div>
         ) : (
           <>
