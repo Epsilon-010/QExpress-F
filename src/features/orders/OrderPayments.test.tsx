@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Order, Payment } from '../../shared/api/types.ts'
 import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
+import { pickMoment } from '../../test/controls.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
@@ -203,7 +204,7 @@ describe('payments of an order', () => {
     await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
     await user.click(choiceIn(payments().getByLabelText('Forma de pago'), 'Tarjeta'))
     await user.type(payments().getByLabelText('Monto'), '500.50')
-    fireEvent.change(payments().getByLabelText('Fecha del pago'), { target: { value: '2026-12-15T12:30' } })
+    await pickMoment(user, payments().getByLabelText('Fecha del pago'), '2026-12-15T12:30')
     await save(user)
 
     await formClosed()
@@ -387,7 +388,7 @@ describe('payments of an order', () => {
       await sendAgain(3)
       await user.click(choiceIn(payments().getByLabelText('Forma de pago'), 'Tarjeta'))
       await sendAgain(4)
-      fireEvent.change(payments().getByLabelText('Fecha del pago'), { target: { value: '2026-12-15T12:30' } })
+      await pickMoment(user, payments().getByLabelText('Fecha del pago'), '2026-12-15T12:30')
       await sendAgain(5)
       await sendAgain(6)
 

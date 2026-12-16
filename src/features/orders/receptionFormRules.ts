@@ -2,6 +2,7 @@ import { CalendarClock, Gauge, Hash, Phone, Tag } from 'lucide-react'
 import type { FuelLevel, Order, OrderUpdate, PaymentMethod } from '../../shared/api/types.ts'
 import { maxLengthError, onlyErrors, phoneError } from '../../shared/ui/fieldRules.ts'
 import type { Choice } from '../../shared/ui/ChoiceField.tsx'
+import { localMoment } from '../../shared/ui/localMoment.ts'
 import type { FieldGroup, TextFormField } from '../../shared/ui/TextForm.tsx'
 import { firstNotice } from './noticeRules.ts'
 import { PAYMENT_METHODS, typedMoment } from './orderLabels.ts'
@@ -132,14 +133,8 @@ export const EMPTY_RECEPTION_FORM: ReceptionFormValues = {
   notes: '',
 }
 
-const twoDigits = (value: number) => String(value).padStart(2, '0')
-
-/** A stored moment as the value of a `datetime-local` input: local time, to the minute. */
-function localInputValue(moment: string): string {
-  const date = new Date(moment)
-  const day = `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`
-  return `${day}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
-}
+/** A stored moment as the value of its field: local time, to the minute. */
+const localInputValue = (moment: string) => localMoment(new Date(moment))
 
 export function receptionFormValues(order: Order): ReceptionFormValues {
   return {

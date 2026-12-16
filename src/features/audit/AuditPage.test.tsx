@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { AuditEntry } from '../../shared/api/types.ts'
+import { pickOption } from '../../test/controls.ts'
 import { json, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1, antennaConcept, order1, staff1, worker1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -95,11 +96,10 @@ describe('audit log', () => {
     await screen.findByRole('table')
 
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
-    await screen.findByRole('option', { name: 'Staff 1' })
-    await user.selectOptions(screen.getByLabelText('Usuario'), 'Staff 1')
-    await user.selectOptions(screen.getByLabelText('Acción'), 'Cancelación')
-    await user.selectOptions(screen.getByLabelText('Registro'), 'Pago')
-    await user.selectOptions(screen.getByLabelText('Usuario'), 'Todos')
+    await pickOption(user, screen.getByLabelText('Usuario'), 'Staff 1')
+    await pickOption(user, screen.getByLabelText('Acción'), 'Cancelación')
+    await pickOption(user, screen.getByLabelText('Registro'), 'Pago')
+    await pickOption(user, screen.getByLabelText('Usuario'), 'Todos')
 
     const byStaff = { ...FIRST, user_id: staff1.id }
     expect(queriesTo(LOG)).toEqual([

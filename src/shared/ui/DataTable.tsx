@@ -6,13 +6,13 @@ export const ACTIONS_HEADER = 'Acciones'
 export const TABLE_ROW = 'group'
 const CELL =
   'border-b border-line px-3 py-3.5 first:pl-4 last:pr-4 group-last:border-b-0 group-hover:bg-canvas/60'
-export const TABLE_CELL = `${CELL} sm:whitespace-nowrap first:font-medium`
+export const TABLE_CELL = `${CELL} lg:whitespace-nowrap first:font-medium`
 /** A cell with free text, which may take several lines. */
 export const TABLE_TEXT_CELL = `${CELL} min-w-32 break-words`
-export const TABLE_NUMBER_CELL = `${TABLE_CELL} tabular-nums sm:text-right`
-export const TABLE_ACTIONS_CELL = `${CELL} sm:text-right`
+export const TABLE_NUMBER_CELL = `${TABLE_CELL} tabular-nums lg:text-right`
+export const TABLE_ACTIONS_CELL = `${CELL} table-actions lg:text-right`
 /** The buttons of a row, inside its actions cell. */
-export const ROW_ACTIONS = 'flex flex-wrap gap-1.5 sm:justify-end'
+export const ROW_ACTIONS = 'flex flex-wrap gap-1.5 max-sm:*:flex-1 lg:justify-end'
 
 interface DataTableProps {
   headers: readonly string[]
@@ -22,7 +22,7 @@ interface DataTableProps {
 }
 
 /**
- * A table with one header per column; the rows are its children. On a phone each row becomes a card, where
+ * A table with one header per column; the rows are its children. On a phone or a tablet each row becomes a card, where
  * `data-table` (see `src/index.css`) writes the header of the column before each value.
  */
 export function DataTable({ headers, numeric, children }: DataTableProps) {

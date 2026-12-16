@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { OrderListItem } from '../../shared/api/types.ts'
+import { pickOption } from '../../test/controls.ts'
 import { json, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1, order1, staff1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -85,8 +86,8 @@ describe('orders list', () => {
     await user.click(screen.getByRole('button', { name: 'Siguiente' }))
     await user.type(screen.getByLabelText('Buscar órdenes'), '  ABC1234 ')
     await user.click(screen.getByRole('button', { name: 'Buscar' }))
-    await user.selectOptions(screen.getByLabelText('Estado'), 'Terminado')
-    await user.selectOptions(screen.getByLabelText('Estado'), 'Todos')
+    await pickOption(user, screen.getByLabelText('Estado'), 'Terminado')
+    await pickOption(user, screen.getByLabelText('Estado'), 'Todos')
 
     expect(queriesTo(LIST)).toEqual([
       { limit: '25', offset: '0' },

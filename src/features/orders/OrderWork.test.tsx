@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Order, WorkItem } from '../../shared/api/types.ts'
 import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
+import { optionsIn, pickOption } from '../../test/controls.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
@@ -86,11 +87,6 @@ const actionsOf = (row: number) =>
     .slice(row, row + 1)
     .flatMap((found) => within(found).queryAllByRole('button'))
     .map((button) => button.getAttribute('aria-label'))
-
-const optionsOf = (label: string) =>
-  within(work().getByLabelText(label))
-    .getAllByRole('option')
-    .map((option) => option.textContent)
 
 /** Opens the form of a new item and waits for the workers it offers. */
 async function openNewItem(user: Awaited<ReturnType<typeof openOrder>>['user']) {
@@ -179,8 +175,8 @@ describe('requested work of an order', () => {
     expect(choicesIn(work().getByLabelText('Tipo'))).toEqual(['Mano de obra', 'Refacción', 'Otro taller'])
     expect(chosenIn(work().getByLabelText('Tipo'))).toBe('Mano de obra')
     expect(work().getByLabelText('Cantidad')).toHaveValue('1')
-    expect(optionsOf('Trabajador')).toEqual(['Sin asignar', 'Worker 1'])
-    expect(work().getByLabelText('Trabajador')).toHaveValue('')
+    expect(await optionsIn(user, work().getByLabelText('Trabajador'))).toEqual(['Sin asignar', 'Worker 1'])
+    expect(work().getByLabelText('Trabajador')).toHaveTextContent('Sin asignar')
     await user.type(work().getByLabelText('Descripción'), ' Change brake pads ')
     await user.type(work().getByLabelText('Precio unitario'), '1250.50')
     await save(user)
@@ -204,7 +200,7 @@ describe('requested work of an order', () => {
     await user.clear(work().getByLabelText('Cantidad'))
     await user.type(work().getByLabelText('Cantidad'), '3')
     await user.type(work().getByLabelText('Precio unitario'), '99.9')
-    await user.selectOptions(work().getByLabelText('Trabajador'), 'Worker 1')
+    await pickOption(user, work().getByLabelText('Trabajador'), 'Worker 1')
     await save(user)
 
     await formClosed()
@@ -301,7 +297,7 @@ describe('requested work of an order', () => {
     expect(work().getByLabelText('Descripción')).toHaveValue('Change brake pads')
     expect(work().getByLabelText('Cantidad')).toHaveValue('1')
     expect(work().getByLabelText('Precio unitario')).toHaveValue('1250.50')
-    expect(work().getByLabelText('Trabajador')).toHaveValue(worker1.id)
+    expect(work().getByLabelText('Trabajador')).toHaveTextContent('Worker 1')
     await user.clear(work().getByLabelText('Descripción'))
     await user.type(work().getByLabelText('Descripción'), 'Change front brake pads')
     await save(user)
@@ -333,7 +329,7 @@ describe('requested work of an order', () => {
     const { callsTo, user } = await openOrder(worked, { [UPDATE_1]: () => json(200, workItem1) })
 
     await openEdit(user, 1)
-    await user.selectOptions(work().getByLabelText('Trabajador'), 'Sin asignar')
+    await pickOption(user, work().getByLabelText('Trabajador'), 'Sin asignar')
     await save(user)
 
     await formClosed()
@@ -344,7 +340,7 @@ describe('requested work of an order', () => {
     const { callsTo, user } = await openOrder(worked, { [UPDATE_2]: () => json(200, workItem2) })
 
     await openEdit(user, 2)
-    await user.selectOptions(work().getByLabelText('Trabajador'), 'Worker 1')
+    await pickOption(user, work().getByLabelText('Trabajador'), 'Worker 1')
     await save(user)
 
     await formClosed()
@@ -355,8 +351,11 @@ describe('requested work of an order', () => {
     const { callsTo, user } = await openOrder(worked, { [WORKERS]: () => json(200, []) })
 
     await openEdit(user, 1)
-    expect(optionsOf('Trabajador')).toEqual(['Sin asignar', 'Worker 1 (inactivo)'])
-    expect(work().getByLabelText('Trabajador')).toHaveValue(worker1.id)
+    expect(await optionsIn(user, work().getByLabelText('Trabajador'))).toEqual([
+      'Sin asignar',
+      'Worker 1 (inactivo)',
+    ])
+    expect(work().getByLabelText('Trabajador')).toHaveTextContent('Worker 1')
     await save(user)
 
     await formClosed()
@@ -563,11 +562,11 @@ describe('requested work of an order', () => {
     const { callsTo, user } = await openOrder(worked, { [UPDATE_2]: () => problem(409, detail) })
 
     await openEdit(user, 2)
-    await user.selectOptions(work().getByLabelText('Trabajador'), 'Worker 1')
+    await pickOption(user, work().getByLabelText('Trabajador'), 'Worker 1')
     await save(user)
 
     expect(await work().findByRole('alert')).toHaveTextContent(message)
-    expect(work().getByLabelText('Trabajador')).toHaveValue(worker1.id)
+    expect(work().getByLabelText('Trabajador')).toHaveTextContent('Worker 1')
     expect(callsTo(ORDER)).toHaveLength(1)
   })
 
@@ -642,7 +641,7 @@ describe('requested work of an order', () => {
 
     expect(await work().findByLabelText('Descripción')).toBeInTheDocument()
     expect(work().queryByRole('alert')).not.toBeInTheDocument()
-    expect(optionsOf('Trabajador')).toEqual(['Sin asignar', 'Worker 1'])
+    expect(await optionsIn(user, work().getByLabelText('Trabajador'))).toEqual(['Sin asignar', 'Worker 1'])
     expect(callsTo(WORKERS)).toHaveLength(2)
   })
 

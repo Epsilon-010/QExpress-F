@@ -30,7 +30,7 @@ export function CustomerDetailPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <Link to="/customers" className={`${LINK} self-start`}>
+      <Link to="/customers" className={`${LINK} -my-2.5 self-start py-2.5`}>
         Volver a clientes
       </Link>
       <ErrorAlert message={state.error} />
