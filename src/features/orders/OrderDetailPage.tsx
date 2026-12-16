@@ -193,7 +193,12 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
           unfinishedWork={order.work_items.some((item) => isUnfinished(item.status))}
           onChanged={onChanged}
         />
-        <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
+        <OrderTrackingLink
+          orderId={order.id}
+          link={order.tracking_link}
+          phone={order.notify_phone ?? order.customer.phone}
+          onChanged={onChanged}
+        />
       </div>
 
       <SectionCard id="datos" title="Datos de la orden" Icon={ClipboardList}>
