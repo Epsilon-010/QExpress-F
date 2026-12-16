@@ -462,6 +462,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/receptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Vehicle
+         * @description Receive a vehicle, registering the customer and the vehicle that are new. A repeated `request_id` stores once.
+         */
+        post: operations["receive_vehicle_api_v1_receptions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tracking/{token}": {
         parameters: {
             query?: never;
@@ -920,6 +940,26 @@ export interface components {
             password: string;
         };
         /**
+         * NewVehicleIn
+         * @description Blank optional text is stored as no value. Plates and VIN are stored uppercase; plates lose spaces and dashes.
+         */
+        NewVehicleIn: {
+            /** Brand */
+            brand: string;
+            /** Color */
+            color?: string | null;
+            /** Engine Number */
+            engine_number?: string | null;
+            /** Model */
+            model: string;
+            /** Plates */
+            plates?: string | null;
+            /** Type */
+            type?: string | null;
+            /** Vin */
+            vin?: string | null;
+        };
+        /**
          * NotificationCancel
          * @description Why the notice is cancelled. A notice is cancelled once (409 after that) and never deleted.
          */
@@ -1116,6 +1156,45 @@ export interface components {
             items: components["schemas"]["OrderListItem"][];
             /** Total */
             total: number;
+        };
+        /**
+         * OrderReceive
+         * @description The reception of a vehicle with whatever is not registered yet, stored together or not at all.
+         *
+         *     `customer` and `vehicle` are the id of a registered one or the data of a new one; the rules of the
+         *     order are the ones of `OrderCreate`.
+         *
+         *     `request_id` is an id the caller makes up for this reception. Sending the same request again
+         *     answers like the first time and stores nothing else; the same id with other data, once stored, is a 409.
+         */
+        OrderReceive: {
+            /** Color Tag */
+            color_tag?: string | null;
+            /** Customer */
+            customer: string | components["schemas"]["CustomerCreate"];
+            /** Fuel Level */
+            fuel_level?: ("1/4" | "1/2" | "3/4" | "1/1" | "") | null;
+            /** Notes */
+            notes?: string | null;
+            /** Notify Phone */
+            notify_phone?: string | null;
+            /** Odometer Km */
+            odometer_km?: number | null;
+            /** Payment Method */
+            payment_method?: ("cash" | "card" | "transfer" | "other" | "") | null;
+            /** Promised At */
+            promised_at?: string | null;
+            /** Received At */
+            received_at?: string | null;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /** Tower */
+            tower?: string | null;
+            /** Vehicle */
+            vehicle: string | components["schemas"]["NewVehicleIn"];
         };
         /**
          * OrderStatus
@@ -5442,6 +5521,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkItemOut"];
+                };
+            };
+            /** @description Not authenticated, or the session is no longer valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The role of the caller does not allow this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The request conflicts with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Invalid input */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Errors */
+                        errors: {
+                            /** Loc */
+                            loc: (string | number)[];
+                            /** Msg */
+                            msg: string;
+                            /** Type */
+                            type: string;
+                        }[];
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description Client error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+        };
+    };
+    receive_vehicle_api_v1_receptions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderReceive"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
                 };
             };
             /** @description Not authenticated, or the session is no longer valid */
