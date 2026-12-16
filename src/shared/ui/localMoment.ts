@@ -7,7 +7,7 @@ export function localMoment(date: Date): string {
 }
 
 /** The day alone, written `2026-12-20`. */
-export function dayOf(date: Date): string {
+function dayOf(date: Date): string {
   return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`
 }
 

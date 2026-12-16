@@ -112,7 +112,7 @@ function SharedLink({ link }: { link: TrackingLink }) {
       <label htmlFor={messageId} className="font-medium">
         Mensaje para el cliente
       </label>
-      <textarea id={messageId} readOnly rows={3} value={link.message} className={INPUT} />
+      <textarea id={messageId} readOnly rows={3} value={link.message} className={`${INPUT} text-base`} />
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
