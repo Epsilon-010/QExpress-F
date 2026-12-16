@@ -17,6 +17,10 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Tests that fill in a whole form take over 5 s on a busy machine.
+    testTimeout: 15_000,
+    // One worker per core starves them all, and the waits of the tests run out.
+    maxWorkers: '25%',
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
