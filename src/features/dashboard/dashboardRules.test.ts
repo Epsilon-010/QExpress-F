@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { OrderListItem } from '../../shared/api/types.ts'
 import { order1 } from '../../test/fixtures.ts'
-import { arrivalsByDay, isLate, nextDeliveries } from './dashboardRules.ts'
+import { isLate, movementsByDay, nextDeliveries, scaleTop } from './dashboardRules.ts'
 
 const NOW = new Date(2026, 11, 15, 12, 0)
 
@@ -45,15 +45,32 @@ describe('nextDeliveries', () => {
   })
 })
 
-describe('arrivalsByDay', () => {
-  it('counts the vehicles received on each of the last seven days, today last', () => {
+describe('movementsByDay', () => {
+  it('counts the vehicles received on each of the last days, today last', () => {
     const orders = [at(15, 8), at(15, 11), at(13, 23), at(9, 0), at(8, 23)].map((received_at) =>
       orderWith({ received_at }),
     )
 
-    const days = arrivalsByDay(orders, NOW)
+    const days = movementsByDay(orders, 'received_at', 7, NOW)
 
     expect(days.map(({ day }) => day.getDate())).toEqual([9, 10, 11, 12, 13, 14, 15])
     expect(days.map(({ count }) => count)).toEqual([1, 0, 0, 0, 1, 0, 2])
+  })
+
+  it('counts the deliveries by their own date and leaves out the vehicles still in the workshop', () => {
+    const orders = [orderWith({ delivered_at: at(14) }), orderWith({ delivered_at: null })]
+
+    expect(movementsByDay(orders, 'delivered_at', 2, NOW).map(({ count }) => count)).toEqual([1, 0])
+  })
+})
+
+describe('scaleTop', () => {
+  it.each([
+    [0, 2],
+    [2, 2],
+    [3, 4],
+    [8, 8],
+  ])('fits a highest day of %i under %i', (count, top) => {
+    expect(scaleTop([{ day: NOW, count }])).toBe(top)
   })
 })

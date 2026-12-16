@@ -21,7 +21,7 @@ describe('session at startup', () => {
 
     renderApp('/')
 
-    expect(await screen.findByText('Te damos la bienvenida, Staff 1.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Hola, Staff 1\./)).toBeInTheDocument()
     expect(calls[0]).toEqual({ method: 'GET', path: '/api/v1/auth/me', body: undefined })
     expect(calls.map((call) => call.path)).not.toContain('/api/v1/auth/refresh')
   })
@@ -37,7 +37,7 @@ describe('session at startup', () => {
 
     renderApp('/')
 
-    expect(await screen.findByText('Te damos la bienvenida, Admin 1.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Hola, Admin 1\./)).toBeInTheDocument()
     expect(callsTo('POST /api/v1/auth/refresh')).toHaveLength(1)
   })
 
@@ -150,6 +150,7 @@ describe('app layout', () => {
       'Trabajadores',
       'Usuarios',
       'Bitácora',
+      'Empezar orden',
     ])
   })
 
@@ -215,7 +216,7 @@ describe('app layout', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'No se pudo cerrar la sesión. Intenta de nuevo.',
     )
-    expect(screen.getByText('Te damos la bienvenida, Staff 1.')).toBeInTheDocument()
+    expect(screen.getByText(/^Hola, Staff 1\./)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/')
   })
 

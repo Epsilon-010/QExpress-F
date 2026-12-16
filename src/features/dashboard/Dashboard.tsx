@@ -1,33 +1,57 @@
-import { CarFront, CircleCheck, ClockAlert, type LucideIcon, MessageCircleQuestion } from 'lucide-react'
-import { type ReactNode, useId } from 'react'
+import {
+  CalendarClock,
+  CarFront,
+  ChartPie,
+  CircleCheck,
+  ClipboardList,
+  ClockAlert,
+  Columns3,
+  MessageCircleQuestion,
+  TrendingUp,
+} from 'lucide-react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../shared/api/client.ts'
 import type { OrderListItem, OrderStatus } from '../../shared/api/types.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { LINK, PANEL, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { Initials } from '../../shared/ui/NameTag.tsx'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
+import { LINK } from '../../shared/ui/styles.ts'
 import { folioLabel, formatMoment, ORDER_STATUSES } from '../orders/orderLabels.ts'
 import { OrderStatusBadge } from '../orders/OrderStatusBadge.tsx'
 import { isClosed, takesNotice } from '../orders/orderStatusRules.ts'
-import { arrivalsByDay, isLate, nextDeliveries } from './dashboardRules.ts'
+import { isLate, type Movement, movementsByDay, nextDeliveries } from './dashboardRules.ts'
+import { DayBars, Figure, Share } from './Figures.tsx'
+import { MovementChart } from './MovementChart.tsx'
+import { StageDonut } from './StageDonut.tsx'
 
 /**
  * The most orders the backend gives in one page. The totals of the stages are exact; the late orders, the
- * next deliveries and the arrivals are read from these pages, so beyond this many they would fall short.
+ * next deliveries and the vehicles per day are read from these pages, so beyond this many they would fall short.
  */
 const MOST_ORDERS = 100
 const ORDERS_PER_STAGE = 3
-const DELIVERIES_SHOWN = 6
+const ROWS_SHOWN = 5
 
 const OPEN_STATUSES = ORDER_STATUSES.filter(({ value }) => !isClosed(value))
 
-/** The color of each stage, from black to the red of the brand as the vehicle gets closer to its delivery. */
-const STAGE_COLORS = ['bg-stage-1', 'bg-stage-2', 'bg-stage-3', 'bg-stage-4', 'bg-stage-5', 'bg-stage-6']
+/** The color of each stage, for what is drawn with the current color. */
+const STAGE_COLORS = [
+  'text-stage-1',
+  'text-stage-2',
+  'text-stage-3',
+  'text-stage-4',
+  'text-stage-5',
+  'text-stage-6',
+]
 
 interface Stage {
   status: OrderStatus
   label: string
+  color: string
   /** Every order in the stage, not only the ones in `orders`. */
   total: number
   orders: OrderListItem[]
@@ -57,7 +81,8 @@ async function readBoard(): Promise<{ data?: Board; error?: unknown }> {
   for (const [place, { value, label }] of OPEN_STATUSES.entries()) {
     const page = pages[place]
     if (!page?.data) return { error: page?.error }
-    stages.push({ status: value, label, total: page.data.total, orders: page.data.items })
+    const { total, items } = page.data
+    stages.push({ status: value, label, color: STAGE_COLORS[place] ?? '', total, orders: items })
   }
   return { data: { stages, recent: recent.data.items, now: new Date() } }
 }
@@ -74,43 +99,49 @@ export function Dashboard() {
 function BoardPanels({ board: { stages, recent, now } }: { board: Board }) {
   const orders = stages.flatMap((stage) => stage.orders)
   const late = orders.filter((order) => isLate(order, now)).length
-  const totalOf = (counts: (status: OrderStatus) => boolean) =>
-    stages.reduce((sum, stage) => (counts(stage.status) ? sum + stage.total : sum), 0)
+  const promised = nextDeliveries(orders)
 
   return (
     <>
-      <dl className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <Figure label="En el taller" value={totalOf(() => true)} Icon={CarFront} tone="bg-ink/6 text-ink" />
-        <Figure
-          label="Esperando autorización"
-          value={totalOf((status) => status === 'awaiting_approval')}
-          Icon={MessageCircleQuestion}
-          tone="bg-stage-3/10 text-stage-3"
-        />
-        <Figure
-          label="Listos para entregar"
-          value={totalOf(takesNotice)}
-          Icon={CircleCheck}
-          tone="bg-ok/10 text-ok"
-        />
-        <Figure label="Entregas atrasadas" value={late} Icon={ClockAlert} tone="bg-danger/10 text-danger" />
-      </dl>
+      <Figures stages={stages} recent={recent} late={late} promised={promised.length} now={now} />
 
-      <Panel title="Órdenes por estado" aside={<AllOrders />}>
+      <div className="grid gap-4 xl:grid-cols-[4fr_3fr]">
+        <Movements orders={recent} now={now} />
+        <SectionCard title="Órdenes por estado" Icon={ChartPie}>
+          <StageDonut slices={stages} />
+        </SectionCard>
+      </div>
+
+      <SectionCard
+        title="Vehículos en cada etapa"
+        Icon={Columns3}
+        description="Elige un vehículo para abrir su orden."
+        action={<AllOrders />}
+      >
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-          {stages.map((stage, place) => (
-            <StageColumn key={stage.status} stage={stage} color={STAGE_COLORS[place] ?? 'bg-accent'} />
+          {stages.map((stage) => (
+            <StageColumn key={stage.status} stage={stage} />
           ))}
         </div>
-      </Panel>
+      </SectionCard>
 
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
-        <Panel title="Próximas entregas">
-          <Deliveries orders={nextDeliveries(orders)} now={now} />
-        </Panel>
-        <Panel title="Vehículos recibidos en los últimos 7 días">
-          <Arrivals days={arrivalsByDay(recent, now)} />
-        </Panel>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <SectionCard title="Próximas entregas" Icon={CalendarClock}>
+          {promised.length === 0 ? (
+            <EmptyState Icon={CalendarClock}>
+              Ninguna orden en curso tiene fecha de entrega prometida.
+            </EmptyState>
+          ) : (
+            <OrderRows orders={promised} moment="promised_at" now={now} />
+          )}
+        </SectionCard>
+        <SectionCard title="Órdenes recientes" Icon={ClipboardList} action={<AllOrders />}>
+          {recent.length === 0 ? (
+            <EmptyState Icon={ClipboardList}>Todavía no hay órdenes.</EmptyState>
+          ) : (
+            <OrderRows orders={recent} moment="received_at" now={now} />
+          )}
+        </SectionCard>
       </div>
     </>
   )
@@ -122,51 +153,130 @@ const AllOrders = () => (
   </Link>
 )
 
-interface FigureProps {
+interface FiguresProps {
+  stages: readonly Stage[]
+  recent: readonly OrderListItem[]
+  late: number
+  /** The orders still to finish that have a promised date. */
+  promised: number
+  now: Date
+}
+
+function Figures({ stages, recent, late, promised, now }: FiguresProps) {
+  const week = movementsByDay(recent, 'received_at', 7, now)
+  const today = week.at(-1)?.count ?? 0
+  const totalOf = (counts: (status: OrderStatus) => boolean) =>
+    stages.reduce((sum, stage) => (counts(stage.status) ? sum + stage.total : sum), 0)
+  const open = totalOf(() => true)
+  const waiting = totalOf((status) => status === 'awaiting_approval')
+  const ready = totalOf(takesNotice)
+
+  return (
+    <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <Figure
+        label="En el taller"
+        value={open}
+        note={today === 1 ? '1 recibido hoy' : `${today} recibidos hoy`}
+        Icon={CarFront}
+        tone="bg-accent text-accent-ink"
+        main
+      >
+        <DayBars days={week} />
+      </Figure>
+      <Figure
+        label="Esperando autorización"
+        value={waiting}
+        note={`de ${open} en el taller`}
+        Icon={MessageCircleQuestion}
+        tone="bg-stage-3/15 text-danger"
+      >
+        <Share value={waiting} whole={open} color="text-stage-3" />
+      </Figure>
+      <Figure
+        label="Listos para entregar"
+        value={ready}
+        note={`de ${open} en el taller`}
+        Icon={CircleCheck}
+        tone="bg-ok/10 text-ok"
+      >
+        <Share value={ready} whole={open} color="text-ok" />
+      </Figure>
+      <Figure
+        label="Entregas atrasadas"
+        value={late}
+        note={`de ${promised} con fecha prometida`}
+        Icon={ClockAlert}
+        tone="bg-accent/10 text-accent"
+      >
+        <Share value={late} whole={promised} color="text-accent" />
+      </Figure>
+    </dl>
+  )
+}
+
+const MOVEMENTS: readonly { value: Movement; label: string }[] = [
+  { value: 'received_at', label: 'Recibidos' },
+  { value: 'delivered_at', label: 'Entregados' },
+]
+const PERIODS: readonly { value: number; label: string }[] = [
+  { value: 7, label: '7 días' },
+  { value: 14, label: '14 días' },
+]
+
+function Movements({ orders, now }: { orders: readonly OrderListItem[]; now: Date }) {
+  const [movement, setMovement] = useState<Movement>('received_at')
+  const [length, setLength] = useState(7)
+  const days = movementsByDay(orders, movement, length, now)
+  const total = days.reduce((sum, { count }) => sum + count, 0)
+  const verb = movement === 'received_at' ? 'Recibidos' : 'Entregados'
+
+  return (
+    <SectionCard
+      title="Vehículos por día"
+      Icon={TrendingUp}
+      description={`${verb} en los últimos ${length} días: ${total}`}
+      action={
+        <div className="flex flex-wrap gap-2">
+          <Switch label="Qué contar" value={movement} choices={MOVEMENTS} onChange={setMovement} />
+          <Switch label="Periodo" value={length} choices={PERIODS} onChange={setLength} />
+        </div>
+      }
+    >
+      <MovementChart label={`${verb} por día`} days={days} />
+    </SectionCard>
+  )
+}
+
+interface SwitchProps<V extends string | number> {
   label: string
-  value: number
-  Icon: LucideIcon
-  /** The soft background and the color of the icon. */
-  tone: string
+  value: V
+  choices: readonly { value: V; label: string }[]
+  onChange: (value: V) => void
 }
 
-function Figure({ label, value, Icon, tone }: FigureProps) {
-  const id = useId()
-
+/** The ways of looking at the same chart. */
+function Switch<V extends string | number>({ label, value, choices, onChange }: SwitchProps<V>) {
   return (
-    <div className={`${PANEL} flex items-center gap-4 p-4 sm:p-5`}>
-      <span className={`${tone} hidden size-12 shrink-0 items-center justify-center rounded-full sm:flex`}>
-        <Icon aria-hidden="true" className="size-6" />
-      </span>
-      <div>
-        <dt id={id} className="text-sm text-ink-muted">
-          {label}
-        </dt>
-        <dd aria-labelledby={id} className="text-2xl font-semibold">
-          {value}
-        </dd>
-      </div>
-    </div>
+    <fieldset
+      aria-label={label}
+      className="flex rounded-full bg-raised p-1 text-[0.8125rem] font-medium whitespace-nowrap"
+    >
+      {choices.map((choice) => (
+        <button
+          key={choice.value}
+          type="button"
+          aria-pressed={choice.value === value}
+          onClick={() => onChange(choice.value)}
+          className="min-h-8 cursor-pointer rounded-full px-3.5 text-ink-muted transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-surface"
+        >
+          {choice.label}
+        </button>
+      ))}
+    </fieldset>
   )
 }
 
-function Panel({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  const id = useId()
-
-  return (
-    <section aria-labelledby={id} className={`${PANEL} flex flex-col gap-4 p-5`}>
-      <div className="flex items-center justify-between gap-4">
-        <h2 id={id} className={SECTION_TITLE}>
-          {title}
-        </h2>
-        {aside}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-function StageColumn({ stage, color }: { stage: Stage; color: string }) {
+function StageColumn({ stage }: { stage: Stage }) {
   const id = useId()
   const shown = stage.orders.slice(0, ORDERS_PER_STAGE)
   const hidden = stage.total - shown.length
@@ -174,7 +284,7 @@ function StageColumn({ stage, color }: { stage: Stage; color: string }) {
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3 rounded-xl bg-canvas p-3">
       <div className="flex items-center gap-2 px-1">
-        <span className={`${color} size-2.5 shrink-0 rounded-full`} />
+        <span className={`${stage.color} size-2.5 shrink-0 rounded-full bg-current`} />
         <h3 id={id} className="truncate text-sm font-medium">
           {stage.label}
         </h3>
@@ -206,57 +316,40 @@ function StageColumn({ stage, color }: { stage: Stage; color: string }) {
   )
 }
 
-function Deliveries({ orders, now }: { orders: readonly OrderListItem[]; now: Date }) {
-  if (orders.length === 0) {
-    return <p className="text-sm text-ink-muted">Ninguna orden en curso tiene fecha de entrega prometida.</p>
-  }
+interface OrderRowsProps {
+  orders: readonly OrderListItem[]
+  /** The date each row shows. */
+  moment: 'promised_at' | 'received_at'
+  now: Date
+}
+
+function OrderRows({ orders, moment, now }: OrderRowsProps) {
   return (
     <ul className="divide-y divide-line">
-      {orders.slice(0, DELIVERIES_SHOWN).map((order) => (
-        <li key={order.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 text-sm">
-          <div className="min-w-0 flex-1 basis-48">
-            <Link to={`/orders/${order.id}`} className={LINK}>
-              {folioLabel(order.folio_number)}
-            </Link>{' '}
-            <span className="font-medium">
-              {order.vehicle.brand} {order.vehicle.model}
-            </span>
-            <span className="block truncate text-ink-muted">{order.customer.name}</span>
+      {orders.slice(0, ROWS_SHOWN).map((order) => (
+        <li key={order.id} className="flex items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
+          <Initials name={order.customer.name} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate">
+              <Link to={`/orders/${order.id}`} className={LINK}>
+                {folioLabel(order.folio_number)}
+              </Link>{' '}
+              <span className="font-medium">
+                {order.vehicle.brand} {order.vehicle.model}
+              </span>
+            </p>
+            <p className="truncate text-ink-muted">{order.customer.name}</p>
+            {moment === 'promised_at' && isLate(order, now) ? (
+              <p className="text-xs font-medium text-danger">Atrasada: {formatMoment(order.promised_at)}</p>
+            ) : (
+              <p className="text-xs text-ink-muted">
+                {moment === 'promised_at' ? 'Entrega' : 'Ingreso'}: {formatMoment(order[moment])}
+              </p>
+            )}
           </div>
           <OrderStatusBadge status={order.status} />
-          <p className={isLate(order, now) ? 'font-medium text-danger' : 'text-ink-muted'}>
-            {isLate(order, now) ? 'Atrasada: ' : ''}
-            {formatMoment(order.promised_at)}
-          </p>
         </li>
       ))}
     </ul>
-  )
-}
-
-const WEEKDAY = new Intl.DateTimeFormat('es-MX', { weekday: 'short' })
-
-/** One bar per day with its number on top, so it needs neither an axis nor a legend. */
-function Arrivals({ days }: { days: readonly { day: Date; count: number }[] }) {
-  const most = Math.max(1, ...days.map(({ count }) => count))
-
-  return (
-    <ol className="flex min-h-56 flex-1 gap-3">
-      {/* The highest bar stops at 85 %, to leave room for its number. */}
-      {days.map(({ day, count }) => (
-        <li key={day.getTime()} className="flex flex-1 flex-col-reverse gap-2 text-center text-xs">
-          <span className="text-ink-muted">
-            {WEEKDAY.format(day)} <span className="block">{day.getDate()}</span>
-          </span>
-          <span className="flex flex-1 flex-col justify-end gap-1 border-b border-line">
-            <span className="font-medium">{count}</span>
-            <span
-              className="mx-auto w-full max-w-6 rounded-t-md bg-accent"
-              style={{ height: `${(count / most) * 85}%` }}
-            />
-          </span>
-        </li>
-      ))}
-    </ol>
   )
 }
