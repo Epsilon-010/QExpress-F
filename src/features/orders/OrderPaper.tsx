@@ -125,7 +125,7 @@ export function OrderPaper({ order, concepts }: OrderPaperProps) {
         <div className="border-b border-sheet-ink bg-sheet-fill text-[8.5pt]">
           <FieldRow columns="1fr 1fr">
             <Field label="CONSUMIDOR" value={customer.name} />
-            <Field label="TELEFONO" value={customer.phone} className="border-l border-sheet-ink" />
+            <Field label="TELEFONO" value={customer.phone ?? ''} className="border-l border-sheet-ink" />
           </FieldRow>
         </div>
         <FieldRow columns="1fr">

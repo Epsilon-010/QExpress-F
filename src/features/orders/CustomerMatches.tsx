@@ -4,6 +4,7 @@ import type { Customer } from '../../shared/api/types.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { Initials } from '../../shared/ui/NameTag.tsx'
+import { customerLabel } from '../customers/customerFormRules.ts'
 
 const MAX_MATCHES = 5
 const MIN_LENGTH = 3
@@ -47,14 +48,14 @@ function Matches({ text, onChoose }: CustomerMatchesProps) {
           <li key={customer.id} className="min-w-0">
             <button
               type="button"
-              aria-label={`Usar a ${customer.name} · ${customer.phone}`}
+              aria-label={`Usar a ${customerLabel(customer)}`}
               onClick={() => onChoose(customer)}
               className="flex max-w-full cursor-pointer items-center gap-2.5 rounded-xl bg-surface px-3 py-2 text-left text-sm transition-colors hover:bg-raised"
             >
               <Initials name={customer.name} />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-medium">{customer.name}</span>
-                <span className="text-ink-muted">{customer.phone}</span>
+                {customer.phone === null ? null : <span className="text-ink-muted">{customer.phone}</span>}
               </span>
             </button>
           </li>

@@ -711,7 +711,7 @@ export interface components {
         };
         /**
          * CustomerCreate
-         * @description Blank address, postal code or RFC is stored as no value.
+         * @description Only the name is required; any other field that is blank is stored as no value.
          */
         CustomerCreate: {
             /** Address */
@@ -719,7 +719,7 @@ export interface components {
             /** Name */
             name: string;
             /** Phone */
-            phone: string;
+            phone?: string | null;
             /** Postal Code */
             postal_code?: string | null;
             /** Rfc */
@@ -742,7 +742,7 @@ export interface components {
             /** Name */
             name: string;
             /** Phone */
-            phone: string;
+            phone: string | null;
             /** Postal Code */
             postal_code: string | null;
             /** Rfc */
@@ -773,7 +773,7 @@ export interface components {
             /** Name */
             name: string;
             /** Phone */
-            phone: string;
+            phone: string | null;
             /** Postal Code */
             postal_code: string | null;
             /** Rfc */
@@ -783,7 +783,7 @@ export interface components {
          * CustomerUpdate
          * @description Send only the fields to change; a missing or null field is left as it is.
          *
-         *     An empty string clears the address, the postal code or the RFC.
+         *     An empty string clears any field but the name.
          */
         CustomerUpdate: {
             /** Address */
@@ -976,9 +976,9 @@ export interface components {
          * NotificationCreate
          * @description A notice to the customer that the vehicle is ready; only a `finished` or `notified` order takes one (409).
          *
-         *     `phone` is the phone to notify of the order, or the customer's, when missing. `notified_at` is
-         *     now when missing; it cannot be before the reception nor in the future (409). An order holds a
-         *     limited number of notices, cancelled ones included (409 beyond it).
+         *     `phone` is the phone to notify of the order, or the customer's, when missing; with none of them it
+         *     is a 409. `notified_at` is now when missing; it cannot be before the reception nor in the future
+         *     (409). An order holds a limited number of notices, cancelled ones included (409 beyond it).
          */
         NotificationCreate: {
             channel: components["schemas"]["NotificationChannel"];

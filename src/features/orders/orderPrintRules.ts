@@ -74,6 +74,6 @@ export function noticeOf(order: Order): { date: string; phone: string } {
   const first = firstNotice(order.notifications)
   return {
     date: printedDate(first?.notified_at ?? null),
-    phone: first?.phone ?? order.notify_phone ?? order.customer.phone,
+    phone: first?.phone ?? order.notify_phone ?? order.customer.phone ?? '',
   }
 }

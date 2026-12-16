@@ -24,7 +24,15 @@ const BILLING: FieldGroup = { title: 'Domicilio y factura', Icon: MapPin }
 
 export const CUSTOMER_FIELDS: readonly TextFormField<CustomerField>[] = [
   { key: 'name', label: 'Nombre', example: 'Nombre completo o empresa', Icon: UserRound, group: CONTACT },
-  { key: 'phone', label: 'Teléfono', example: '10 dígitos', Icon: Phone, inputMode: 'tel', group: CONTACT },
+  {
+    key: 'phone',
+    label: 'Teléfono',
+    example: '10 dígitos',
+    Icon: Phone,
+    inputMode: 'tel',
+    optional: true,
+    group: CONTACT,
+  },
   {
     key: 'address',
     label: 'Dirección',
@@ -61,6 +69,11 @@ export const EMPTY_CUSTOMER_FORM: CustomerFormValues = {
   rfc: '',
 }
 
+/** The customer in one line: the name and, when there is one, the phone. */
+export function customerLabel({ name, phone }: Pick<Customer, 'name' | 'phone'>): string {
+  return phone === null ? name : `${name} · ${phone}`
+}
+
 export function customerFormValues(customer: Customer): CustomerFormValues {
   return storedText(customer, EMPTY_CUSTOMER_FORM)
 }
@@ -68,7 +81,7 @@ export function customerFormValues(customer: Customer): CustomerFormValues {
 export function validateCustomerForm(values: CustomerFormValues) {
   return onlyErrors({
     name: requiredError(values.name, NAME_MAX, 'Escribe el nombre'),
-    phone: phoneError(values.phone, true),
+    phone: phoneError(values.phone),
     address: maxLengthError(values.address, ADDRESS_MAX),
     postal_code: shapeError(values.postal_code, POSTAL_CODE_SHAPE, 'El código postal debe tener 5 dígitos'),
     rfc: shapeError(

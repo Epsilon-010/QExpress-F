@@ -17,8 +17,8 @@ export function requiredError(value: string, max: number, emptyMessage: string):
   return value === '' ? emptyMessage : maxLengthError(value, max)
 }
 
-export function phoneError(value: string, required: boolean): string | undefined {
-  if (value === '') return required ? 'Escribe el teléfono' : undefined
+export function phoneError(value: string): string | undefined {
+  if (value === '') return undefined
   if (value.length > PHONE_MAX || !PHONE_SHAPE.test(value)) {
     return `El teléfono debe tener al menos 7 dígitos y no más de ${PHONE_MAX} caracteres`
   }
