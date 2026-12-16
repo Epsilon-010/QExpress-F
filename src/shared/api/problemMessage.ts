@@ -59,6 +59,10 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
     'That payment request was already used with other data',
     'Ese pago ya se envió con otros datos. Revisa los pagos de la orden antes de registrarlo de nuevo.',
   ],
+  [
+    'That reception was already stored with other data',
+    'Esta orden ya se guardó con los datos anteriores. Búscala en Órdenes para corregirla.',
+  ],
   ['The payment is more than what is owed', 'El pago es mayor a lo que se debe'],
   [
     'The payment date cannot be more than 30 days before the reception',
