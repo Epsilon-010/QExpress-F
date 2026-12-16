@@ -5,6 +5,7 @@ import { api } from '../../shared/api/client.ts'
 import type { Customer, Vehicle } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
+import { newRequestId } from '../../shared/requestId.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { filledText } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
@@ -101,7 +102,6 @@ function useVehiclesOf(customer: Customer | null) {
   return {
     vehicles: customer === null ? [] : loaded,
     error: customer === null ? null : list.state?.error,
-    reload: list.reload,
   }
 }
 
@@ -123,7 +123,9 @@ function NewOrderForm({ initialCustomer }: { initialCustomer: Customer | null })
   /** The name or the phone typed last: what registered customers are looked up by. */
   const [lookup, setLookup] = useState('')
   const [errors, setErrors] = useState(NO_ERRORS)
-  const { vehicles, error: vehiclesError, reload } = useVehiclesOf(customer)
+  // One id for the whole reception: when an answer is lost, sending it again does not store it twice.
+  const [requestId] = useState(newRequestId)
+  const { vehicles, error: vehiclesError } = useVehiclesOf(customer)
   const vehicleChoice = choice ?? defaultChoice(vehicles)
 
   const customerForm = {
@@ -178,52 +180,31 @@ function NewOrderForm({ initialCustomer }: { initialCustomer: Customer | null })
     if (!wrong && !found.vehicleMissing) void create(typed)
   }
 
-  /** Registers what is new and then the order. What was accepted is kept, so trying again does not repeat it. */
+  /** One request stores the customer, the vehicle and the order together, or nothing at all. */
   async function create(typed: {
     customer: CustomerFormValues
     vehicle: VehicleFormValues
     reception: ReceptionFormValues
   }) {
-    const saved = {
-      customer,
-      vehicleId: vehicleChoice === NEW_VEHICLE ? null : vehicleChoice,
-      orderId: null as string | null,
-    }
+    const { name, phone, ...customerDetails } = typed.customer
+    const { brand, model, ...vehicleDetails } = typed.vehicle
+    const stored = { orderId: null as string | null }
     const accepted = await change.send(async () => {
-      if (saved.customer === null) {
-        const { name, phone, ...optional } = typed.customer
-        const answer = await api.POST('/api/v1/customers', {
-          body: { name, phone, ...filledText(optional) },
-        })
-        if (!answer.data) return answer
-        saved.customer = answer.data
-      }
-      const customerId = saved.customer.id
-      if (saved.vehicleId === null) {
-        const { brand, model, ...optional } = typed.vehicle
-        const answer = await api.POST('/api/v1/vehicles', {
-          body: { customer_id: customerId, brand, model, ...filledText(optional) },
-        })
-        if (!answer.data) return answer
-        saved.vehicleId = answer.data.id
-      }
-      const answer = await api.POST('/api/v1/orders', {
+      const answer = await api.POST('/api/v1/receptions', {
         body: {
-          customer_id: customerId,
-          vehicle_id: saved.vehicleId,
+          request_id: requestId,
+          customer: customer?.id ?? { name, phone, ...filledText(customerDetails) },
+          vehicle:
+            vehicleChoice === null || vehicleChoice === NEW_VEHICLE
+              ? { brand, model, ...filledText(vehicleDetails) }
+              : vehicleChoice,
           ...receptionBody(filledText(typed.reception)),
         },
       })
-      saved.orderId = answer.data?.id ?? null
+      stored.orderId = answer.data?.id ?? null
       return answer
     })
-    if (accepted && saved.orderId !== null) {
-      await navigate(`/orders/${saved.orderId}`)
-      return
-    }
-    setCustomer(saved.customer)
-    if (saved.vehicleId !== null) setChoice(saved.vehicleId)
-    reload()
+    if (accepted && stored.orderId !== null) await navigate(`/orders/${stored.orderId}`)
   }
 
   return (

@@ -11,9 +11,7 @@ import { sessionOf } from '../../test/sessions.ts'
 const CUSTOMERS = 'GET /api/v1/customers'
 const CUSTOMER = `GET /api/v1/customers/${customer1.id}`
 const VEHICLES = 'GET /api/v1/vehicles'
-const ADD_CUSTOMER = 'POST /api/v1/customers'
-const ADD_VEHICLE = 'POST /api/v1/vehicles'
-const CREATE = 'POST /api/v1/orders'
+const CREATE = 'POST /api/v1/receptions'
 const NEW_FOR_CUSTOMER = `/orders/new?customer=${customer1.id}`
 
 const vehicle2: Vehicle = {
@@ -38,6 +36,9 @@ const afterCreating = {
 
 const noMatches = { [CUSTOMERS]: () => json(200, { items: [], total: 0 }) }
 
+/** The id that names the request: it is random, so only its presence is compared. */
+const request_id: unknown = expect.any(String)
+
 type User = ReturnType<typeof renderApp>['user']
 
 const MORE_OF_RECEPTION = 'Más datos de la recepción'
@@ -50,14 +51,8 @@ async function typeNewCustomerAndVehicle(user: User) {
 }
 
 describe('new order', () => {
-  it('registers a new customer, its vehicle and the order from one screen', async () => {
-    const { calls, callsTo } = stubApi({
-      ...sessionOf(staff1),
-      ...noMatches,
-      ...afterCreating,
-      [ADD_CUSTOMER]: () => json(201, customer1),
-      [ADD_VEHICLE]: () => json(201, vehicle1),
-    })
+  it('registers a new customer, its vehicle and the order with one request', async () => {
+    const { calls, callsTo } = stubApi({ ...sessionOf(staff1), ...noMatches, ...afterCreating })
     const { user } = renderApp('/orders/new')
 
     await typeNewCustomerAndVehicle(user)
@@ -70,46 +65,22 @@ describe('new order', () => {
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })).toBeInTheDocument()
-    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([
-      '/api/v1/customers',
-      '/api/v1/vehicles',
-      '/api/v1/orders',
-    ])
-    expect(callsTo(ADD_CUSTOMER)[0]?.body).toEqual({
-      name: 'Guest 1',
-      phone: '555 000 1122',
-      postal_code: '64000',
-    })
-    expect(callsTo(ADD_VEHICLE)[0]?.body).toEqual({
-      customer_id: customer1.id,
-      brand: 'Brand 1',
-      model: 'Model 1',
-      plates: 'abc-1234',
-      type: 'Sedan',
-    })
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1)
     expect(callsTo(CREATE)[0]?.body).toEqual({
-      customer_id: customer1.id,
-      vehicle_id: vehicle1.id,
+      request_id,
+      customer: { name: 'Guest 1', phone: '555 000 1122', postal_code: '64000' },
+      vehicle: { brand: 'Brand 1', model: 'Model 1', plates: 'abc-1234', type: 'Sedan' },
       odometer_km: 45200,
     })
   })
 
-  it('keeps what was already registered when a later step fails, so trying again repeats nothing', async () => {
+  it('names every attempt of one reception with the same id, so an answer that was lost repeats nothing', async () => {
     const { callsTo } = stubApi({
       ...sessionOf(staff1),
       ...noMatches,
       ...afterCreating,
-      [ADD_CUSTOMER]: () => json(201, customer1),
-      [ADD_VEHICLE]: inOrder(
-        () => problem(409, 'That serial number is already registered'),
-        () => json(201, vehicle1),
-      ),
-      [VEHICLES]: inOrder(
-        () => json(200, { items: [], total: 0 }),
-        () => json(200, { items: [vehicle1], total: 1 }),
-      ),
       [CREATE]: inOrder(
-        () => problem(500, 'Internal error'),
+        () => Promise.reject(new TypeError('Failed to fetch')),
         () => json(201, order1),
       ),
     })
@@ -118,18 +89,46 @@ describe('new order', () => {
     await typeNewCustomerAndVehicle(user)
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
-    expect(await screen.findByText('Customer 1 · 555 444 5566')).toBeInTheDocument()
-    expect(await screen.findByLabelText('Marca')).toHaveValue('Brand 1')
-
+    expect(screen.getByLabelText('Nombre')).toHaveValue(' Guest 1 ')
+    expect(screen.getByLabelText('Marca')).toHaveValue('Brand 1')
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
-    expect(await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })).toBeChecked()
-    expect(screen.getByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
 
-    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })).toBeInTheDocument()
-    expect(callsTo(ADD_CUSTOMER)).toHaveLength(1)
-    expect(callsTo(ADD_VEHICLE)).toHaveLength(2)
-    expect(callsTo(CREATE)).toHaveLength(2)
+    const [first, second] = callsTo(CREATE).map((call) => call.body)
+    expect(second).toEqual(first)
+  })
+
+  it('names another reception with another id', async () => {
+    const { callsTo } = stubApi({ ...receptionOf(vehicle1), ...afterCreating })
+
+    const receive = async () => {
+      const { user, unmount } = renderApp(NEW_FOR_CUSTOMER)
+      await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
+      await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+      await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
+      unmount()
+    }
+    await receive()
+    await receive()
+
+    // Everything but the id is the same in both.
+    const bodies = callsTo(CREATE).map((call) => JSON.stringify(call.body))
+    expect(new Set(bodies).size).toBe(2)
+  })
+
+  it('says that the order was already stored when its data changed after a lost answer', async () => {
+    stubApi({
+      ...receptionOf(vehicle1),
+      [CREATE]: () => problem(409, 'That reception was already stored with other data'),
+    })
+    const { user } = renderApp(NEW_FOR_CUSTOMER)
+
+    await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Esta orden ya se guardó con los datos anteriores. Búscala en Órdenes para corregirla.',
+    )
   })
 
   it('asks for the customer and the vehicle before sending anything', async () => {
@@ -149,11 +148,7 @@ describe('new order', () => {
   })
 
   it('adds another vehicle to a registered customer', async () => {
-    const { callsTo } = stubApi({
-      ...receptionOf(vehicle1),
-      ...afterCreating,
-      [ADD_VEHICLE]: () => json(201, vehicle2),
-    })
+    const { callsTo } = stubApi({ ...receptionOf(vehicle1), ...afterCreating })
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
     await user.click(await screen.findByRole('radio', { name: 'Otro vehículo' }))
@@ -162,12 +157,11 @@ describe('new order', () => {
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
-    expect(callsTo(ADD_VEHICLE)[0]?.body).toEqual({
-      customer_id: customer1.id,
-      brand: 'Brand 2',
-      model: 'Model 2',
+    expect(callsTo(CREATE)[0]?.body).toEqual({
+      request_id,
+      customer: customer1.id,
+      vehicle: { brand: 'Brand 2', model: 'Model 2' },
     })
-    expect(callsTo(CREATE)[0]?.body).toEqual({ customer_id: customer1.id, vehicle_id: vehicle2.id })
   })
 
   it('offers the registered customer while its name is typed, takes the reception data and opens the created order', async () => {
@@ -199,8 +193,9 @@ describe('new order', () => {
     expect(window.location.pathname).toBe(`/orders/${order1.id}`)
     expect(callsTo(CREATE).map((call) => call.body)).toEqual([
       {
-        customer_id: customer1.id,
-        vehicle_id: vehicle2.id,
+        request_id,
+        customer: customer1.id,
+        vehicle: vehicle2.id,
         promised_at: new Date('2026-12-20T10:30').toISOString(),
         odometer_km: 45200,
         fuel_level: '3/4',
@@ -223,7 +218,7 @@ describe('new order', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
     expect(callsTo(CREATE).map((call) => call.body)).toEqual([
-      { customer_id: customer1.id, vehicle_id: vehicle1.id },
+      { request_id, customer: customer1.id, vehicle: vehicle1.id },
     ])
   })
 
@@ -242,8 +237,9 @@ describe('new order', () => {
     await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
     expect(callsTo(CREATE).map((call) => call.body)).toEqual([
       {
-        customer_id: customer1.id,
-        vehicle_id: vehicle1.id,
+        request_id,
+        customer: customer1.id,
+        vehicle: vehicle1.id,
         received_at: new Date('2026-12-01T08:30').toISOString(),
       },
     ])
