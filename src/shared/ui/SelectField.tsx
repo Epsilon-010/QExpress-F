@@ -19,7 +19,7 @@ export function SelectField({ label, value, onChange, options }: SelectFieldProp
   const id = useId()
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className={FIELD_LABEL}>
         {label}
       </label>
@@ -38,7 +38,7 @@ export function SelectField({ label, value, onChange, options }: SelectFieldProp
         </select>
         <ChevronDown
           aria-hidden="true"
-          className="pointer-events-none absolute top-3 right-3.5 size-4 text-ink-muted"
+          className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-ink-muted"
         />
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { CarFront } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../shared/api/client.ts'
@@ -7,8 +8,10 @@ import { Plates } from '../../shared/ui/Plates.tsx'
 import { textOrDash } from '../../shared/ui/fieldRules.ts'
 import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
+import { LINK, TOOLBAR } from '../../shared/ui/styles.ts'
 
 const HEADERS = ['Marca', 'Modelo', 'Placas', 'N.º de serie', 'Cliente']
 
@@ -22,17 +25,23 @@ export function VehiclesPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className={PAGE_TITLE}>Vehículos</h1>
-      <p className="text-ink-muted">Para agregar o editar un vehículo, abre la página de su cliente.</p>
-
-      <SearchBox
-        label="Buscar por placas, número de serie, marca o modelo"
-        onSearch={(q) => setQuery({ q, offset: 0 })}
+      <PageHeader
+        title="Vehículos"
+        description="Para agregar o editar un vehículo, abre la página de su cliente."
       />
+
+      <div className={TOOLBAR}>
+        <SearchBox
+          label="Buscar por placas, número de serie, marca o modelo"
+          onSearch={(q) => setQuery({ q, offset: 0 })}
+        />
+      </div>
 
       {list.state === null ? <LoadingScreen /> : null}
       <ErrorAlert message={list.state?.error} />
-      {page?.items.length === 0 ? <p className="text-ink-muted">No hay vehículos para mostrar.</p> : null}
+      {page?.items.length === 0 ? (
+        <EmptyState Icon={CarFront}>No hay vehículos para mostrar.</EmptyState>
+      ) : null}
       {page?.items.length ? (
         <DataTable headers={HEADERS}>
           {page.items.map((vehicle) => (

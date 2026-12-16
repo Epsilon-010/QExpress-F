@@ -32,7 +32,7 @@ export function DataTable({ headers, numeric, children }: DataTableProps) {
   const toTheRight = (header: string) => header === ACTIONS_HEADER || numeric?.includes(header)
 
   return (
-    <div className={`${PANEL} overflow-x-auto p-2`}>
+    <div className={`${PANEL} overflow-x-auto p-2 in-[[data-card]]:p-0`}>
       <table style={labels} className="data-table w-full border-separate border-spacing-0 text-left text-sm">
         <thead>
           <tr>

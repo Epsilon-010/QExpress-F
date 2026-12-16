@@ -1,3 +1,4 @@
+import { Plus, UserRoundPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../../shared/api/client.ts'
@@ -15,9 +16,11 @@ import { Initials } from '../../shared/ui/NameTag.tsx'
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, LINK, PAGE_TITLE, ROW_BUTTON } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, LINK, ROW_BUTTON, TOOLBAR } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   CUSTOMER_FIELDS,
@@ -73,17 +76,21 @@ export function CustomersPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className={PAGE_TITLE}>Clientes</h1>
-        {panel.kind === 'closed' ? (
-          <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
-            Nuevo cliente
-          </button>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Clientes"
+        description="Las personas y empresas que traen sus vehículos."
+        action={
+          panel.kind === 'closed' ? (
+            <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
+              <Plus aria-hidden="true" className="size-4" />
+              Nuevo cliente
+            </button>
+          ) : null
+        }
+      />
 
       {panel.kind === 'create' ? (
-        <PanelSection title="Nuevo cliente">
+        <PanelSection title="Nuevo cliente" Icon={UserRoundPlus}>
           <TextForm
             fields={CUSTOMER_FIELDS}
             initialValues={EMPTY_CUSTOMER_FORM}
@@ -110,11 +117,17 @@ export function CustomersPage() {
 
       <ErrorAlert message={change.error} />
 
-      <SearchBox label="Buscar clientes" onSearch={(q) => setQuery({ q, offset: 0 })} />
+      <div className={TOOLBAR}>
+        <SearchBox
+          label="Buscar clientes"
+          example="Nombre, teléfono o RFC"
+          onSearch={(q) => setQuery({ q, offset: 0 })}
+        />
+      </div>
 
       {list.state === null ? <LoadingScreen /> : null}
       <ErrorAlert message={list.state?.error} />
-      {page?.items.length === 0 ? <p className="text-ink-muted">No hay clientes para mostrar.</p> : null}
+      {page?.items.length === 0 ? <EmptyState Icon={Users}>No hay clientes para mostrar.</EmptyState> : null}
       {page?.items.length ? (
         <DataTable headers={HEADERS}>
           {page.items.map((customer) => (

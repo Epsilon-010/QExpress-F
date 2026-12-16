@@ -1,3 +1,4 @@
+import { CarFront, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { Vehicle } from '../../shared/api/types.ts'
@@ -12,9 +13,11 @@ import {
 } from '../../shared/ui/DataTable.tsx'
 import { Plates } from '../../shared/ui/Plates.tsx'
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, ROW_BUTTON, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, ROW_BUTTON } from '../../shared/ui/styles.ts'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_VEHICLE_FORM,
@@ -70,18 +73,20 @@ export function CustomerVehicles({ customerId }: { customerId: string }) {
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className={SECTION_TITLE}>Vehículos</h2>
-        {panel.kind === 'closed' ? (
+    <SectionCard
+      title="Vehículos"
+      Icon={CarFront}
+      action={
+        panel.kind === 'closed' ? (
           <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
+            <Plus aria-hidden="true" className="size-4" />
             Nuevo vehículo
           </button>
-        ) : null}
-      </div>
-
+        ) : null
+      }
+    >
       {panel.kind === 'create' ? (
-        <PanelSection title="Nuevo vehículo">
+        <PanelSection title="Nuevo vehículo" Icon={CarFront}>
           <TextForm
             fields={VEHICLE_FIELDS}
             initialValues={EMPTY_VEHICLE_FORM}
@@ -111,7 +116,7 @@ export function CustomerVehicles({ customerId }: { customerId: string }) {
       {list.state === null ? <LoadingScreen /> : null}
       <ErrorAlert message={list.state?.error} />
       {vehicles?.length === 0 ? (
-        <p className="text-ink-muted">Este cliente no tiene vehículos registrados.</p>
+        <EmptyState Icon={CarFront}>Este cliente no tiene vehículos registrados.</EmptyState>
       ) : null}
       {vehicles?.length ? (
         <DataTable headers={HEADERS}>
@@ -141,6 +146,6 @@ export function CustomerVehicles({ customerId }: { customerId: string }) {
           ))}
         </DataTable>
       ) : null}
-    </section>
+    </SectionCard>
   )
 }

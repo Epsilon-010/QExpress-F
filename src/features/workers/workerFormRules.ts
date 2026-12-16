@@ -1,3 +1,4 @@
+import { Phone, UserRound, Wrench } from 'lucide-react'
 import type { Worker } from '../../shared/api/types.ts'
 import {
   maxLengthError,
@@ -16,9 +17,16 @@ const NAME_MAX = 120
 const SPECIALTY_MAX = 120
 
 export const WORKER_FIELDS: readonly TextFormField<WorkerField>[] = [
-  { key: 'name', label: 'Nombre' },
-  { key: 'phone', label: 'Teléfono', hint: 'Opcional.' },
-  { key: 'specialty', label: 'Especialidad', hint: 'Opcional.' },
+  { key: 'name', label: 'Nombre', example: 'Nombre completo', Icon: UserRound, wide: true },
+  {
+    key: 'phone',
+    label: 'Teléfono',
+    example: '10 dígitos',
+    Icon: Phone,
+    inputMode: 'tel',
+    optional: true,
+  },
+  { key: 'specialty', label: 'Especialidad', example: 'Ej. frenos, pintura', Icon: Wrench, optional: true },
 ]
 
 export const EMPTY_WORKER_FORM: WorkerFormValues = { name: '', phone: '', specialty: '' }

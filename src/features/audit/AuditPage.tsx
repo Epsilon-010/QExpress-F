@@ -1,3 +1,4 @@
+import { History } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api } from '../../shared/api/client.ts'
@@ -6,9 +7,11 @@ import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW, TABLE_TEXT_CELL } from '../../shared/ui/DataTable.tsx'
 import { Pager } from '../../shared/ui/ListControls.tsx'
 import { PAGE_SIZE } from '../../shared/ui/listQuery.ts'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
 import { SelectField } from '../../shared/ui/SelectField.tsx'
-import { LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { LINK, TOOLBAR } from '../../shared/ui/styles.ts'
 import { folioLabel, formatMoment } from '../orders/orderLabels.ts'
 import { actionLabel, AUDIT_ACTIONS, changeLines, ENTITY_OPTIONS, entityLabel } from './auditRules.ts'
 
@@ -25,7 +28,7 @@ export function AuditPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <h1 className={PAGE_TITLE}>Bitácora</h1>
+      <PageHeader title="Bitácora" description="Quién cambió qué y cuándo, lo más nuevo primero." />
       {orderId ? (
         <p className="flex flex-wrap gap-x-3">
           <span>Solo los cambios de una orden.</span>
@@ -72,7 +75,7 @@ function AuditLog({ orderId }: { orderId: string }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-6">
+      <div className={TOOLBAR}>
         <SelectField
           label="Usuario"
           value={filters.user}
@@ -96,7 +99,7 @@ function AuditLog({ orderId }: { orderId: string }) {
 
       {list.state === null ? <LoadingScreen /> : null}
       <ErrorAlert message={list.state?.error} />
-      {page?.items.length === 0 ? <p className="text-ink-muted">No hay cambios para mostrar.</p> : null}
+      {page?.items.length === 0 ? <EmptyState Icon={History}>No hay cambios para mostrar.</EmptyState> : null}
       {page?.items.length ? (
         <DataTable headers={HEADERS}>
           {page.items.map((entry) => (

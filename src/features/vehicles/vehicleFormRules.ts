@@ -1,3 +1,4 @@
+import { CarFront, Cog, IdCard, Palette, ScanBarcode, Shapes } from 'lucide-react'
 import type { Vehicle } from '../../shared/api/types.ts'
 import {
   maxLengthError,
@@ -6,7 +7,7 @@ import {
   shapeError,
   storedText,
 } from '../../shared/ui/fieldRules.ts'
-import type { TextFormField } from '../../shared/ui/TextForm.tsx'
+import type { FieldGroup, TextFormField } from '../../shared/ui/TextForm.tsx'
 
 type VehicleField = 'brand' | 'model' | 'type' | 'color' | 'plates' | 'vin' | 'engine_number'
 export type VehicleFormValues = Record<VehicleField, string>
@@ -20,14 +21,31 @@ const ENGINE_NUMBER_MAX = 40
 const PLATES_SHAPE = /^[ -]*(?:[A-Za-z0-9][ -]*){1,15}$/
 const VIN_SHAPE = /^[A-Za-z0-9]{5,17}$/
 
+const LOOKS: FieldGroup = { title: 'Cómo es el vehículo', Icon: CarFront }
+const IDENTITY: FieldGroup = { title: 'Cómo se identifica', Icon: ScanBarcode }
+
 export const VEHICLE_FIELDS: readonly TextFormField<VehicleField>[] = [
-  { key: 'brand', label: 'Marca' },
-  { key: 'model', label: 'Modelo' },
-  { key: 'type', label: 'Tipo', hint: 'Opcional.' },
-  { key: 'color', label: 'Color', hint: 'Opcional.' },
-  { key: 'plates', label: 'Placas', hint: 'Opcional.' },
-  { key: 'vin', label: 'Número de serie', hint: 'Opcional.' },
-  { key: 'engine_number', label: 'Número de motor', hint: 'Opcional.' },
+  { key: 'brand', label: 'Marca', example: 'Ej. Nissan', Icon: CarFront, group: LOOKS },
+  { key: 'model', label: 'Modelo', example: 'Ej. Versa 2020', Icon: CarFront, group: LOOKS },
+  { key: 'type', label: 'Tipo', example: 'Ej. sedán, pickup', Icon: Shapes, optional: true, group: LOOKS },
+  { key: 'color', label: 'Color', example: 'Ej. rojo', Icon: Palette, optional: true, group: LOOKS },
+  { key: 'plates', label: 'Placas', example: 'Ej. ABC1234', Icon: IdCard, optional: true, group: IDENTITY },
+  {
+    key: 'vin',
+    label: 'Número de serie',
+    example: 'Hasta 17 letras y números',
+    Icon: ScanBarcode,
+    optional: true,
+    group: IDENTITY,
+  },
+  {
+    key: 'engine_number',
+    label: 'Número de motor',
+    example: 'Como está grabado en el motor',
+    Icon: Cog,
+    optional: true,
+    group: IDENTITY,
+  },
 ]
 
 export const EMPTY_VEHICLE_FORM: VehicleFormValues = {
