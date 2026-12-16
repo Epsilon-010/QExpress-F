@@ -23,7 +23,7 @@ export function SectionCard({ id, title, Icon, description, action, children }: 
       id={id}
       data-card=""
       aria-labelledby={titleId}
-      className={`${PANEL} flex min-w-0 scroll-mt-4 flex-col gap-5 p-4 sm:p-6`}
+      className={`${PANEL} flex min-w-0 scroll-mt-20 lg:scroll-mt-4 flex-col gap-5 p-4 sm:p-6`}
     >
       <div className="flex flex-wrap items-center gap-3">
         <span className={`${ICON_TILE} size-10 bg-accent/10 text-accent`}>

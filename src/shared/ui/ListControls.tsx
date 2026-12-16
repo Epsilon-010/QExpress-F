@@ -54,14 +54,14 @@ interface PagerProps {
 export function Pager({ offset, shown, total, onChange }: PagerProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 px-2">
-      <p className="mr-auto text-sm text-ink-muted">
+      <p className="mr-auto text-sm text-ink-muted max-sm:w-full">
         {shown === 0 ? 'Sin resultados' : `Mostrando ${offset + 1}–${offset + shown} de ${total}`}
       </p>
       <button
         type="button"
         disabled={offset === 0}
         onClick={() => onChange(Math.max(0, offset - PAGE_SIZE))}
-        className={ROW_BUTTON}
+        className={`${ROW_BUTTON} max-sm:flex-1`}
       >
         Anterior
       </button>
@@ -69,7 +69,7 @@ export function Pager({ offset, shown, total, onChange }: PagerProps) {
         type="button"
         disabled={offset + PAGE_SIZE >= total}
         onClick={() => onChange(offset + PAGE_SIZE)}
-        className={ROW_BUTTON}
+        className={`${ROW_BUTTON} max-sm:flex-1`}
       >
         Siguiente
       </button>

@@ -92,7 +92,6 @@ export function UserForm({ mode, initialValues, saving, onSubmit, onCancel }: Us
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-canvas px-4 text-sm font-medium">
             <input
               type="checkbox"
-              className="size-4.5"
               checked={values.isActive}
               onChange={(event) => set({ isActive: event.target.checked })}
             />

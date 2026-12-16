@@ -19,6 +19,17 @@
     "vitest/no-standalone-expect": ["error", { "additionalTestBlockFunctions": ["test.prop"] }],
     "import/no-unassigned-import": "off"
   },
-  "overrides": [{ "files": ["scripts/**"], "rules": { "no-console": "off" } }],
+  "overrides": [
+    { "files": ["scripts/**"], "rules": { "no-console": "off" } },
+    {
+      // Own controls that follow the ARIA combobox pattern: the native tags cannot be styled, and the keys and the focus stay on the field.
+      "files": ["src/shared/ui/SelectField.tsx", "src/shared/ui/DateTimePicker.tsx"],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "jsx-a11y/interactive-supports-focus": "off",
+        "jsx-a11y/click-events-have-key-events": "off"
+      }
+    }
+  ],
   "ignorePatterns": ["dist", "coverage", "reports", "src/shared/api/schema.d.ts", ".stryker-tmp"]
 }

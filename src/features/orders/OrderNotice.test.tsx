@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Notice, Order } from '../../shared/api/types.ts'
 import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
+import { pickMoment } from '../../test/controls.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
@@ -139,7 +140,7 @@ describe('customer notice of an order', () => {
     expect(choicesIn(notice().getByLabelText('Medio'))).toEqual(['Llamada', 'Mensaje'])
     expect(chosenIn(notice().getByLabelText('Medio'))).toBe('Llamada')
     expect(notice().getByLabelText('Teléfono')).toHaveValue('')
-    expect(notice().getByLabelText('Fecha del aviso')).toHaveValue('')
+    expect(notice().getByLabelText('Fecha del aviso')).toHaveTextContent('Elegir fecha y hora')
     await save(user)
 
     await formClosed()
@@ -163,7 +164,7 @@ describe('customer notice of an order', () => {
     await user.click(notice().getByRole('button', { name: 'Registrar aviso' }))
     await user.click(choiceIn(notice().getByLabelText('Medio'), 'Mensaje'))
     await user.type(notice().getByLabelText('Teléfono'), ' 555 000 1122 ')
-    fireEvent.change(notice().getByLabelText('Fecha del aviso'), { target: { value: '2026-12-16T10:00' } })
+    await pickMoment(user, notice().getByLabelText('Fecha del aviso'), '2026-12-16T10:00')
     await save(user)
 
     await formClosed()

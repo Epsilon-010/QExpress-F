@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Worker } from '../../shared/api/types.ts'
+import { pickOption } from '../../test/controls.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1, staff1, worker1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -52,7 +53,7 @@ describe('workers list', () => {
     ])
     expect(cellsOf('Worker 1')).toEqual(['Worker 1', '555 111 2233', 'Engines', 'Sí'])
     expect(cellsOf('Worker 2')).toEqual(['Worker 2', '—', '—', 'Sí'])
-    expect(screen.getByLabelText('Mostrar')).toHaveDisplayValue('Activos')
+    expect(screen.getByLabelText('Mostrar')).toHaveTextContent('Activos')
     expect(queriesTo(LIST)).toEqual([{ active: 'true' }])
   })
 
@@ -62,12 +63,12 @@ describe('workers list', () => {
       [LIST]: inOrder(listOf(worker1), listOf(inactive), listOf(worker1, inactive)),
     })
 
-    await user.selectOptions(screen.getByLabelText('Mostrar'), 'Inactivos')
+    await pickOption(user, screen.getByLabelText('Mostrar'), 'Inactivos')
     expect(await screen.findByRole('row', { name: /Worker 2/ })).toBeInTheDocument()
     expect(cellsOf('Worker 2')[3]).toBe('No')
     expect(screen.queryByRole('row', { name: /Worker 1/ })).not.toBeInTheDocument()
 
-    await user.selectOptions(screen.getByLabelText('Mostrar'), 'Todos')
+    await pickOption(user, screen.getByLabelText('Mostrar'), 'Todos')
     expect(await screen.findByRole('row', { name: /Worker 1/ })).toBeInTheDocument()
     expect(queriesTo(LIST)).toEqual([{ active: 'true' }, { active: 'false' }, {}])
   })

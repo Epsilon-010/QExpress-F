@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Order } from '../../shared/api/types.ts'
 import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
+import { pickMoment } from '../../test/controls.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   admin1,
@@ -136,7 +137,7 @@ describe('order detail', () => {
     await user.type(screen.getByLabelText('Kilometraje'), '45300')
     await user.clear(screen.getByLabelText('Torre'))
     await user.click(choiceIn(screen.getByLabelText('Nivel de gasolina'), '3/4'))
-    fireEvent.change(screen.getByLabelText('Entrega prometida'), { target: { value: '2026-12-21T09:15' } })
+    await pickMoment(user, screen.getByLabelText('Entrega prometida'), '2026-12-21T09:15')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(await screen.findByText('45300 km')).toBeInTheDocument()
@@ -155,7 +156,7 @@ describe('order detail', () => {
     const { callsTo, user } = await openOrder(order1, { [UPDATE]: () => json(200, order1) })
 
     await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
-    fireEvent.change(screen.getByLabelText('Ingreso'), { target: { value: '2026-12-01T08:30' } })
+    await pickMoment(user, screen.getByLabelText('Ingreso'), '2026-12-01T08:30')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument())
@@ -168,11 +169,11 @@ describe('order detail', () => {
     const { callsTo, user } = await openOrder(order1)
 
     await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
-    fireEvent.change(screen.getByLabelText('Ingreso'), { target: { value: '' } })
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('La fecha de ingreso no se puede quitar')
+    await user.click(screen.getByLabelText('Ingreso'))
+    expect(screen.queryByRole('button', { name: 'Quitar' })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
 
-    fireEvent.change(screen.getByLabelText('Ingreso'), { target: { value: '2999-01-01T08:30' } })
+    await pickMoment(user, screen.getByLabelText('Ingreso'), `${new Date().getFullYear() + 1}-12-01T08:30`)
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(screen.getAllByRole('alert')[0]).toHaveTextContent('La fecha de ingreso no puede ser futura')
     expect(callsTo(UPDATE)).toHaveLength(0)
@@ -238,7 +239,8 @@ describe('order detail', () => {
     const { callsTo, user } = await openOrder(order1)
 
     await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
-    fireEvent.change(screen.getByLabelText('Entrega prometida'), { target: { value: '' } })
+    await user.click(screen.getByLabelText('Entrega prometida'))
+    await user.click(screen.getByRole('button', { name: 'Quitar' }))
     await user.clear(screen.getByLabelText('Kilometraje'))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 

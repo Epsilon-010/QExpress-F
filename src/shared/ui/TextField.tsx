@@ -1,5 +1,6 @@
 import { CircleAlert, Eye, EyeOff, type LucideIcon } from 'lucide-react'
 import { type HTMLInputTypeAttribute, useId, useState } from 'react'
+import { DateTimePicker } from './DateTimePicker.tsx'
 import { ERROR_TEXT, FIELD_LABEL, INPUT } from './styles.ts'
 
 /** How a field looks and helps to be filled in; none of it changes the value. */
@@ -86,9 +87,21 @@ export function TextField({
             {prefix}
           </span>
         ) : null}
-        {multiline ? (
+        {type === 'datetime-local' ? (
+          <DateTimePicker
+            id={id}
+            label={label}
+            value={value}
+            onChange={onChange}
+            optional={optional}
+            invalid={error !== undefined}
+            describedBy={describedBy || undefined}
+          />
+        ) : null}
+        {type !== 'datetime-local' && multiline ? (
           <textarea {...control} rows={3} onChange={(event) => onChange(event.target.value)} />
-        ) : (
+        ) : null}
+        {type === 'datetime-local' || multiline ? null : (
           <input {...control} type={shownType} onChange={(event) => onChange(event.target.value)} />
         )}
         {suffix ? (

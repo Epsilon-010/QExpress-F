@@ -1,7 +1,8 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Vehicle } from '../../shared/api/types.ts'
 import { choiceIn } from '../../test/choices.ts'
+import { pickMoment } from '../../test/controls.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import { customer1, order1, staff1, vehicle1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -183,7 +184,7 @@ describe('new order', () => {
     expect(queriesTo(CUSTOMERS).at(-1)).toEqual({ q: 'Customer', limit: '5', offset: '0' })
     expect(await screen.findByText('Customer 1 · 555 444 5566')).toBeInTheDocument()
     await user.click(await screen.findByRole('radio', { name: 'Brand 2 Model 2 · sin placas' }))
-    fireEvent.change(screen.getByLabelText('Entrega prometida'), { target: { value: '2026-12-20T10:30' } })
+    await pickMoment(user, screen.getByLabelText('Entrega prometida'), '2026-12-20T10:30')
     await user.type(screen.getByLabelText('Kilometraje'), '45200')
     await user.click(choiceIn(screen.getByLabelText('Nivel de gasolina'), '3/4'))
     await user.click(screen.getByRole('button', { name: MORE_OF_RECEPTION }))
@@ -233,9 +234,9 @@ describe('new order', () => {
     await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
     await user.click(screen.getByRole('button', { name: MORE_OF_RECEPTION }))
     const date = screen.getByLabelText('Ingreso')
-    expect(date).toHaveValue('')
+    expect(date).toHaveTextContent('Elegir fecha y hora')
     expect(date).toHaveAccessibleDescription('Opcional. Vacía significa ahora.')
-    fireEvent.change(date, { target: { value: '2026-12-01T08:30' } })
+    await pickMoment(user, date, '2026-12-01T08:30')
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
