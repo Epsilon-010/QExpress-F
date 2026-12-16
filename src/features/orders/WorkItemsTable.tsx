@@ -1,5 +1,7 @@
+import { Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { OrderTotals, WorkItem } from '../../shared/api/types.ts'
+import { AmountList } from '../../shared/ui/AmountList.tsx'
 import {
   ACTIONS_HEADER,
   DataTable,
@@ -9,6 +11,7 @@ import {
   TABLE_ROW,
   TABLE_TEXT_CELL,
 } from '../../shared/ui/DataTable.tsx'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { textOrDash } from '../../shared/ui/fieldRules.ts'
 import { Pill, type PillTone } from '../../shared/ui/Pill.tsx'
 import { formatCents, kindLabel, workStatusLabel } from './workItemRules.ts'
@@ -48,7 +51,7 @@ export function WorkItemsTable({ items, totals, renderActions }: WorkItemsTableP
   return (
     <>
       {items.length === 0 ? (
-        <p className="text-sm text-ink-muted">Sin trabajos registrados.</p>
+        <EmptyState Icon={Wrench}>Sin trabajos registrados.</EmptyState>
       ) : (
         <DataTable headers={renderActions ? [...HEADERS, ACTIONS_HEADER] : HEADERS} numeric={AMOUNTS}>
           {items.map((item, index) => (
@@ -71,13 +74,10 @@ export function WorkItemsTable({ items, totals, renderActions }: WorkItemsTableP
           ))}
         </DataTable>
       )}
-      <ul aria-label="Totales" className="flex flex-wrap justify-end gap-x-6 gap-y-1 text-sm">
-        {TOTALS.map(({ key, label }) => (
-          <li key={key}>
-            <span className="font-medium text-ink-muted">{label}</span> {formatCents(totals[key])}
-          </li>
-        ))}
-      </ul>
+      <AmountList
+        label="Totales"
+        amounts={TOTALS.map(({ key, label }) => [label, formatCents(totals[key])])}
+      />
     </>
   )
 }

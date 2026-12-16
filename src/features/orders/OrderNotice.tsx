@@ -1,10 +1,12 @@
-import { useId, useState } from 'react'
+import { Ban, BellRing } from 'lucide-react'
+import { useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { Notice, OrderStatus, OrderStorage } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, ROW_BUTTON_DANGER, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, ROW_BUTTON_DANGER } from '../../shared/ui/styles.ts'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   isCancelled,
@@ -51,7 +53,6 @@ interface OrderNoticeProps {
 export function OrderNotice({ orderId, status, notices, storage, onChanged }: OrderNoticeProps) {
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
-  const titleId = useId()
   const ready = takesNotice(status)
   const adding = ready && panel.kind === 'add'
   // A notice that was cancelled elsewhere while its form was open takes its form with it.
@@ -92,24 +93,25 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <h2 id={titleId} className={SECTION_TITLE}>
-          Aviso al cliente
-        </h2>
-        {ready && !adding && !cancelling ? (
+    <SectionCard
+      id="aviso"
+      title="Aviso al cliente"
+      Icon={BellRing}
+      description={STORAGE_RULE}
+      action={
+        ready && !adding && !cancelling ? (
           <button type="button" onClick={() => open({ kind: 'add' })} className={BUTTON_PRIMARY}>
             Registrar aviso
           </button>
-        ) : null}
-      </div>
-      <p className="text-sm text-ink-muted">{STORAGE_RULE}</p>
+        ) : null
+      }
+    >
       {!ready && !isClosed(status) ? (
         <p className="text-sm text-ink-muted">El aviso se registra cuando el trabajo está terminado.</p>
       ) : null}
 
       {adding ? (
-        <PanelSection title="Nuevo aviso">
+        <PanelSection title="Nuevo aviso" Icon={BellRing}>
           <TextForm
             fields={NOTICE_FIELDS}
             initialValues={NEW_NOTICE_FORM}
@@ -122,7 +124,7 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
       ) : null}
 
       {cancelling ? (
-        <PanelSection key={chosen.id} title={`Cancelar aviso ${chosenIndex + 1}`}>
+        <PanelSection key={chosen.id} title={`Cancelar aviso ${chosenIndex + 1}`} Icon={Ban}>
           <TextForm
             fields={CANCEL_FIELDS}
             initialValues={EMPTY_CANCEL_FORM}
@@ -139,9 +141,12 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
       {notices.length === 0 ? (
         <p className="text-sm text-ink-muted">Sin avisos registrados.</p>
       ) : (
-        <ul aria-label="Avisos" className="flex flex-col gap-1 text-sm">
+        <ul aria-label="Avisos" className="flex flex-col gap-2 text-sm">
           {notices.map((notice, index) => (
-            <li key={notice.id} className="flex flex-wrap items-center gap-3">
+            <li
+              key={notice.id}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas px-4 py-2.5"
+            >
               <span className={isCancelled(notice) ? 'text-ink-muted' : undefined}>{noticeLine(notice)}</span>
               {isCancelled(notice) ? null : (
                 <button
@@ -165,6 +170,6 @@ export function OrderNotice({ orderId, status, notices, storage, onChanged }: Or
           {line}
         </p>
       ))}
-    </section>
+    </SectionCard>
   )
 }

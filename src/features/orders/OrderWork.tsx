@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { Ban, Plus, Wrench } from 'lucide-react'
+import { useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { OrderTotals, WorkItem, WorkStatus } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
@@ -6,13 +7,8 @@ import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert, ROW_ACTIONS } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import {
-  BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
-  ROW_BUTTON,
-  ROW_BUTTON_DANGER,
-  SECTION_TITLE,
-} from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, ROW_BUTTON, ROW_BUTTON_DANGER } from '../../shared/ui/styles.ts'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   CANCEL_FIELDS,
@@ -94,7 +90,6 @@ interface OrderWorkProps {
 export function OrderWork({ orderId, items, totals, editable, onChanged }: OrderWorkProps) {
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
-  const titleId = useId()
   const path = { order_id: orderId }
   // An item that left the list while its form was open takes its form with it.
   const chosenIndex = 'itemId' in panel ? items.findIndex((item) => item.id === panel.itemId) : -1
@@ -210,20 +205,22 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <h2 id={titleId} className={SECTION_TITLE}>
-          Trabajo solicitado
-        </h2>
-        {editable && panel.kind === 'closed' ? (
+    <SectionCard
+      id="trabajos"
+      title="Trabajo solicitado"
+      Icon={Wrench}
+      description="Qué se le hace al vehículo, quién y por cuánto."
+      action={
+        editable && panel.kind === 'closed' ? (
           <button type="button" onClick={() => open({ kind: 'add' })} className={BUTTON_PRIMARY}>
+            <Plus aria-hidden="true" className="size-4" />
             Agregar trabajo
           </button>
-        ) : null}
-      </div>
-
+        ) : null
+      }
+    >
       {panel.kind === 'add' ? (
-        <PanelSection title="Nuevo trabajo">
+        <PanelSection title="Nuevo trabajo" Icon={Wrench}>
           <WorkItemForm
             item={null}
             saving={change.saving}
@@ -245,7 +242,7 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
       ) : null}
 
       {chosen && panel.kind === 'cancel' ? (
-        <PanelSection key={chosen.id} title={`Cancelar trabajo ${chosenIndex + 1}`}>
+        <PanelSection key={chosen.id} title={`Cancelar trabajo ${chosenIndex + 1}`} Icon={Ban}>
           <TextForm
             fields={CANCEL_FIELDS}
             initialValues={EMPTY_CANCEL_FORM}
@@ -260,6 +257,6 @@ export function OrderWork({ orderId, items, totals, editable, onChanged }: Order
       <ErrorAlert message={change.error} />
 
       <WorkItemsTable items={items} totals={totals} renderActions={editable ? actionsOf : undefined} />
-    </section>
+    </SectionCard>
   )
 }

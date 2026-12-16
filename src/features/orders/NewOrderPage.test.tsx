@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Vehicle } from '../../shared/api/types.ts'
+import { choiceIn } from '../../test/choices.ts'
 import { json, problem, stubApi } from '../../test/fakeApi.ts'
 import { customer1, order1, staff1, vehicle1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -50,13 +51,13 @@ describe('new order', () => {
     await user.click(await screen.findByRole('radio', { name: 'Brand 2 Model 2 · sin placas' }))
     fireEvent.change(screen.getByLabelText('Entrega prometida'), { target: { value: '2026-12-20T10:30' } })
     await user.type(screen.getByLabelText('Kilometraje'), '45200')
-    await user.selectOptions(screen.getByLabelText('Nivel de gasolina'), '3/4')
+    await user.click(choiceIn(screen.getByLabelText('Nivel de gasolina'), '3/4'))
     await user.type(screen.getByLabelText('Torre'), ' T1 ')
     await user.type(screen.getByLabelText('Color'), 'Red')
     await user.type(screen.getByLabelText('Teléfono para avisar'), '555 000 1122')
-    await user.selectOptions(screen.getByLabelText('Forma de pago'), 'Transferencia')
+    await user.click(choiceIn(screen.getByLabelText('Forma de pago'), 'Transferencia'))
     await user.type(screen.getByLabelText('Notas'), 'Check brakes')
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })).toBeInTheDocument()
     expect(window.location.pathname).toBe(`/orders/${order1.id}`)
@@ -82,7 +83,7 @@ describe('new order', () => {
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
     expect(await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })).toBeChecked()
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
     expect(callsTo(CREATE).map((call) => call.body)).toEqual([
@@ -98,7 +99,7 @@ describe('new order', () => {
     expect(date).toHaveValue('')
     expect(date).toHaveAccessibleDescription('Opcional. Vacía significa ahora.')
     fireEvent.change(date, { target: { value: '2026-12-01T08:30' } })
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
     expect(callsTo(CREATE).map((call) => call.body)).toEqual([
@@ -118,7 +119,7 @@ describe('new order', () => {
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
     await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ese vehículo ya tiene una orden abierta')
   })
@@ -128,7 +129,7 @@ describe('new order', () => {
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
     await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent('Elige el vehículo que se recibe')
     expect(callsTo(CREATE)).toHaveLength(0)
@@ -144,7 +145,7 @@ describe('new order', () => {
     await user.type(await screen.findByLabelText('Kilometraje'), '45.2')
     await user.type(screen.getByLabelText('Teléfono para avisar'), '123')
     await user.type(screen.getByLabelText('Torre'), 'T'.repeat(21))
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
       'El kilometraje debe ser un número entero de hasta 7 dígitos',
@@ -162,7 +163,7 @@ describe('new order', () => {
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
     await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
-    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'La entrega prometida no puede ser anterior al ingreso',
@@ -180,7 +181,7 @@ describe('new order', () => {
       'href',
       `/customers/${customer1.id}`,
     )
-    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Crear orden' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cambiar cliente' })).toHaveAttribute('href', '/orders/new')
   })
 
@@ -236,7 +237,7 @@ describe('new order', () => {
 
     const { user, unmount } = renderApp(NEW_FOR_CUSTOMER)
     expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
-    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Crear orden' })).not.toBeInTheDocument()
     unmount()
 
     renderApp('/orders/new')

@@ -58,8 +58,8 @@ export type DamageFormValues = Record<DamageField, string>
 const NOTE_MAX = 200
 
 export const DAMAGE_FIELDS: readonly TextFormField<DamageField>[] = [
-  { key: 'damage_type', label: 'Tipo de daño', options: DAMAGE_TYPES },
-  { key: 'note', label: 'Nota', hint: 'Opcional.' },
+  { key: 'damage_type', label: 'Tipo de daño', choices: DAMAGE_TYPES, wide: true },
+  { key: 'note', label: 'Nota', example: 'Ej. puerta delantera, 10 cm', optional: true, wide: true },
 ]
 
 export const NEW_DAMAGE_FORM: DamageFormValues = { damage_type: 'dent', note: '' }

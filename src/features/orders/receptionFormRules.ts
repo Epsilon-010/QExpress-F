@@ -1,6 +1,8 @@
+import { CalendarClock, Gauge, Hash, Phone, Tag } from 'lucide-react'
 import type { FuelLevel, Order, OrderUpdate, PaymentMethod } from '../../shared/api/types.ts'
 import { maxLengthError, onlyErrors, phoneError } from '../../shared/ui/fieldRules.ts'
-import type { TextFormField } from '../../shared/ui/TextForm.tsx'
+import type { Choice } from '../../shared/ui/ChoiceField.tsx'
+import type { FieldGroup, TextFormField } from '../../shared/ui/TextForm.tsx'
 import { firstNotice } from './noticeRules.ts'
 import { PAYMENT_METHODS, typedMoment } from './orderLabels.ts'
 
@@ -22,36 +24,91 @@ const TOWER_MAX = 20
 const COLOR_TAG_MAX = 20
 const NOTES_MAX = 2000
 
-/** The marks of the fuel gauge on the paper order; the empty one means it was not written down. */
-const FUEL_CHOICES: readonly (FuelLevel | '')[] = ['', '1/4', '1/2', '3/4', '1/1']
-
 const NOT_WRITTEN = 'Sin registrar'
 
+/** The marks of the fuel gauge on the paper order; the empty one means it was not written down. */
+const FUEL_CHOICES: readonly (Choice & { value: FuelLevel | '' })[] = [
+  { value: '', label: NOT_WRITTEN },
+  { value: '1/4', label: '1/4', level: 0.25 },
+  { value: '1/2', label: '1/2', level: 0.5 },
+  { value: '3/4', label: '3/4', level: 0.75 },
+  { value: '1/1', label: '1/1', level: 1 },
+]
+
 /** The agreed way of paying; the empty one means it was not written down. */
-const PAYMENT_CHOICES: readonly { value: PaymentMethod | ''; label: string }[] = [
+const PAYMENT_CHOICES: readonly (Choice & { value: PaymentMethod | '' })[] = [
   { value: '', label: NOT_WRITTEN },
   ...PAYMENT_METHODS,
 ]
+
+const DATES: FieldGroup = { title: 'Fechas', Icon: CalendarClock }
+const ARRIVAL: FieldGroup = { title: 'Cómo llega el vehículo', Icon: Gauge }
+const CONTACT: FieldGroup = { title: 'Aviso y pago', Icon: Phone }
 
 const RECEIVED_AT: TextFormField<ReceptionField> = {
   key: 'received_at',
   label: 'Ingreso',
   type: 'datetime-local',
+  group: DATES,
 }
 
 const OTHER_FIELDS: readonly TextFormField<ReceptionField>[] = [
-  { key: 'promised_at', label: 'Entrega prometida', type: 'datetime-local', hint: 'Opcional.' },
-  { key: 'odometer_km', label: 'Kilometraje', hint: 'Opcional. Solo números.' },
   {
-    key: 'fuel_level',
-    label: 'Nivel de gasolina',
-    options: FUEL_CHOICES.map((level) => ({ value: level, label: level === '' ? NOT_WRITTEN : level })),
+    key: 'promised_at',
+    label: 'Entrega prometida',
+    type: 'datetime-local',
+    hint: 'Cuándo se le dijo al cliente que estará listo.',
+    optional: true,
+    group: DATES,
   },
-  { key: 'tower', label: 'Torre', hint: 'Opcional.' },
-  { key: 'color_tag', label: 'Color', hint: 'Opcional.' },
-  { key: 'notify_phone', label: 'Teléfono para avisar', hint: 'Opcional.' },
-  { key: 'payment_method', label: 'Forma de pago', options: PAYMENT_CHOICES },
-  { key: 'notes', label: 'Notas', hint: 'Opcional.' },
+  { key: 'fuel_level', label: 'Nivel de gasolina', choices: FUEL_CHOICES, wide: true, group: ARRIVAL },
+  {
+    key: 'odometer_km',
+    label: 'Kilometraje',
+    example: 'Solo números',
+    Icon: Gauge,
+    suffix: 'km',
+    inputMode: 'numeric',
+    optional: true,
+    wide: true,
+    group: ARRIVAL,
+  },
+  {
+    key: 'tower',
+    label: 'Torre',
+    hint: 'La casilla TORRE de la hoja.',
+    Icon: Hash,
+    optional: true,
+    group: ARRIVAL,
+  },
+  {
+    key: 'color_tag',
+    label: 'Color',
+    hint: 'La casilla COLOR de la hoja.',
+    Icon: Tag,
+    optional: true,
+    group: ARRIVAL,
+  },
+  { key: 'payment_method', label: 'Forma de pago', choices: PAYMENT_CHOICES, wide: true, group: CONTACT },
+  {
+    key: 'notify_phone',
+    label: 'Teléfono para avisar',
+    example: '10 dígitos',
+    Icon: Phone,
+    inputMode: 'tel',
+    optional: true,
+    wide: true,
+    group: CONTACT,
+  },
+  {
+    key: 'notes',
+    label: 'Notas',
+    example: 'Lo que pide el cliente o lo que haya que recordar',
+    multiline: true,
+    optional: true,
+    wide: true,
+    group: CONTACT,
+  },
 ]
 
 /** The fields of an order that exists: its reception date can be corrected, not removed. */
@@ -59,7 +116,7 @@ export const RECEPTION_FIELDS = [RECEIVED_AT, ...OTHER_FIELDS]
 
 /** The fields of a new order. Without a reception date the backend dates it, with its own clock. */
 export const NEW_RECEPTION_FIELDS = [
-  { ...RECEIVED_AT, hint: 'Opcional. Vacía significa ahora.' },
+  { ...RECEIVED_AT, optional: true, hint: 'Vacía significa ahora.' },
   ...OTHER_FIELDS,
 ]
 
@@ -163,7 +220,7 @@ export function receptionBody(typed: Partial<ReceptionFormValues>): OrderUpdate 
   if (received_at !== undefined) body.received_at = typedMoment(received_at)
   if (promised_at !== undefined) body.promised_at = typedMoment(promised_at)
   if (odometer_km !== undefined) body.odometer_km = Number(odometer_km)
-  const level = FUEL_CHOICES.find((choice) => choice === fuel_level)
+  const level = FUEL_CHOICES.find((choice) => choice.value === fuel_level)?.value
   if (level !== undefined) body.fuel_level = level
   const method = PAYMENT_CHOICES.find((choice) => choice.value === payment_method)
   if (method !== undefined) body.payment_method = method.value

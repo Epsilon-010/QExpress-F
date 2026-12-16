@@ -1,12 +1,15 @@
-import { useId, useState } from 'react'
+import { Ban, Route } from 'lucide-react'
+import { useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { OrderStatus } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_DANGER, BUTTON_SECONDARY, SECTION_TITLE, PANEL } from '../../shared/ui/styles.ts'
+import { BUTTON_DANGER, BUTTON_SECONDARY } from '../../shared/ui/styles.ts'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { statusLabel } from './orderLabels.ts'
+import { OrderSteps } from './OrderSteps.tsx'
 import {
   allowedTargets,
   EMPTY_STATUS_NOTE,
@@ -37,7 +40,6 @@ export function OrderStatusPanel({ orderId, status, unfinishedWork, onChanged }:
   // The move being confirmed; null while none is.
   const [target, setTarget] = useState<OrderStatus | null>(null)
   const change = useChange()
-  const titleId = useId()
   const offeredMoves = allowedTargets(status).filter((to) => to !== 'delivered' || !unfinishedWork)
 
   function choose(next: OrderStatus | null) {
@@ -58,11 +60,9 @@ export function OrderStatusPanel({ orderId, status, unfinishedWork, onChanged }:
   }
 
   return (
-    <section aria-labelledby={titleId} className={`${PANEL} flex flex-col gap-4 p-6`}>
-      <h2 id={titleId} className={SECTION_TITLE}>
-        Estado de la orden
-      </h2>
-      <p className="text-sm">Estado actual: {statusLabel(status)}</p>
+    <SectionCard title="Estado de la orden" Icon={Route}>
+      <OrderSteps status={status} />
+      <p className="font-medium">Estado actual: {statusLabel(status)}</p>
       {takesNotice(status) && unfinishedWork ? (
         <p className="text-sm text-ink-muted">
           Para entregar el vehículo, termina o cancela los trabajos sin terminar.
@@ -83,7 +83,7 @@ export function OrderStatusPanel({ orderId, status, unfinishedWork, onChanged }:
           ))}
         </div>
       ) : (
-        <PanelSection key={target} title={moveTitle(target)}>
+        <PanelSection key={target} title={moveTitle(target)} Icon={target === 'cancelled' ? Ban : Route}>
           <TextForm
             fields={statusNoteFields(target)}
             initialValues={EMPTY_STATUS_NOTE}
@@ -96,6 +96,6 @@ export function OrderStatusPanel({ orderId, status, unfinishedWork, onChanged }:
       )}
 
       <ErrorAlert message={change.error} />
-    </section>
+    </SectionCard>
   )
 }

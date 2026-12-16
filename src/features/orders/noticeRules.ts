@@ -1,3 +1,4 @@
+import { Phone } from 'lucide-react'
 import type { Notice, NoticeCreate, OrderStorage } from '../../shared/api/types.ts'
 import { onlyErrors, phoneError } from '../../shared/ui/fieldRules.ts'
 import type { TextFormField } from '../../shared/ui/TextForm.tsx'
@@ -8,13 +9,21 @@ type NoticeField = 'channel' | 'phone' | 'notified_at'
 export type NoticeFormValues = Record<NoticeField, string>
 
 export const NOTICE_FIELDS: readonly TextFormField<NoticeField>[] = [
-  { key: 'channel', label: 'Medio', options: NOTICE_CHANNELS },
-  { key: 'phone', label: 'Teléfono', hint: 'Opcional. Vacío usa el teléfono para avisar de la orden.' },
+  { key: 'channel', label: 'Medio', choices: NOTICE_CHANNELS, wide: true },
+  {
+    key: 'phone',
+    label: 'Teléfono',
+    Icon: Phone,
+    inputMode: 'tel',
+    optional: true,
+    hint: 'Vacío usa el teléfono para avisar de la orden.',
+  },
   {
     key: 'notified_at',
     label: 'Fecha del aviso',
     type: 'datetime-local',
-    hint: 'Opcional. Vacía significa ahora.',
+    hint: 'Vacía significa ahora.',
+    optional: true,
   },
 ]
 

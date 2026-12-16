@@ -79,8 +79,10 @@ describe('texts of a move', () => {
 
 describe('note of a move', () => {
   it('asks for an optional note, and for the reason when cancelling', () => {
-    expect(statusNoteFields('finished')).toEqual([{ key: 'note', label: 'Nota', hint: 'Opcional.' }])
-    expect(statusNoteFields('cancelled')).toEqual([{ key: 'note', label: 'Motivo de la cancelación' }])
+    expect(statusNoteFields('finished')).toMatchObject([{ key: 'note', label: 'Nota', optional: true }])
+    const [reason] = statusNoteFields('cancelled')
+    expect(reason).toMatchObject({ key: 'note', label: 'Motivo de la cancelación' })
+    expect(reason?.optional).toBeUndefined()
   })
 
   it('takes an empty note on a move but not on a cancellation', () => {

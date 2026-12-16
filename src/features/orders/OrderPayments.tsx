@@ -1,8 +1,10 @@
-import { useId, useRef, useState } from 'react'
+import { Ban, Banknote, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { OrderBalance, OrderStatus, Payment, PaymentMethod } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { newRequestId } from '../../shared/requestId.ts'
+import { AmountList } from '../../shared/ui/AmountList.tsx'
 import {
   DataTable,
   ErrorAlert,
@@ -12,8 +14,10 @@ import {
   TABLE_ROW,
   TABLE_TEXT_CELL,
 } from '../../shared/ui/DataTable.tsx'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_PRIMARY, ROW_BUTTON_DANGER, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, ROW_BUTTON_DANGER } from '../../shared/ui/styles.ts'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { formatMoment, paymentMethodLabel } from './orderLabels.ts'
 import {
@@ -71,7 +75,6 @@ export function OrderPayments({
 }: OrderPaymentsProps) {
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
-  const titleId = useId()
   // The payment last sent from the open form. Sent again as it was, it keeps its id and is taken once.
   const sent = useRef<{ data: string; id: string } | null>(null)
   const takesPayments = status !== 'cancelled'
@@ -131,20 +134,22 @@ export function OrderPayments({
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
-        <h2 id={titleId} className={SECTION_TITLE}>
-          Pagos
-        </h2>
-        {takesPayments && !adding && !cancelling ? (
+    <SectionCard
+      id="pagos"
+      title="Pagos"
+      Icon={Banknote}
+      description="El dinero recibido y lo que falta por pagar."
+      action={
+        takesPayments && !adding && !cancelling ? (
           <button type="button" onClick={() => open({ kind: 'add' })} className={BUTTON_PRIMARY}>
+            <Plus aria-hidden="true" className="size-4" />
             Registrar pago
           </button>
-        ) : null}
-      </div>
-
+        ) : null
+      }
+    >
       {adding ? (
-        <PanelSection title="Nuevo pago">
+        <PanelSection title="Nuevo pago" Icon={Banknote}>
           <TextForm
             fields={paymentFields(balance)}
             initialValues={newPaymentForm(agreedMethod)}
@@ -157,7 +162,7 @@ export function OrderPayments({
       ) : null}
 
       {cancelling ? (
-        <PanelSection key={chosen.id} title={`Cancelar pago ${chosenIndex + 1}`}>
+        <PanelSection key={chosen.id} title={`Cancelar pago ${chosenIndex + 1}`} Icon={Ban}>
           <TextForm
             fields={CANCEL_FIELDS}
             initialValues={EMPTY_CANCEL_FORM}
@@ -172,7 +177,7 @@ export function OrderPayments({
       <ErrorAlert message={change.error} />
 
       {payments.length === 0 ? (
-        <p className="text-sm text-ink-muted">Sin pagos registrados.</p>
+        <EmptyState Icon={Banknote}>Sin pagos registrados.</EmptyState>
       ) : (
         <DataTable headers={HEADERS} numeric={['Monto']}>
           {payments.map((payment, index) => (
@@ -206,13 +211,7 @@ export function OrderPayments({
         </DataTable>
       )}
 
-      <ul aria-label="Saldo" className="flex flex-wrap justify-end gap-x-6 gap-y-1 text-sm">
-        {balanceLines(balance).map(([label, amount]) => (
-          <li key={label}>
-            <span className="font-medium text-ink-muted">{label}</span> {amount}
-          </li>
-        ))}
-      </ul>
-    </section>
+      <AmountList label="Saldo" amounts={balanceLines(balance)} />
+    </SectionCard>
   )
 }

@@ -69,11 +69,11 @@ describe('payment form', () => {
   const valid = { method: 'cash', amount: '1250.50', paid_at: '' }
 
   it('offers the four methods, the amount with what is owed and an optional date', () => {
-    expect(paymentFields(owed)).toEqual([
+    expect(paymentFields(owed)).toMatchObject([
       {
         key: 'method',
         label: 'Forma de pago',
-        options: [
+        choices: [
           { value: 'cash', label: 'Efectivo' },
           { value: 'card', label: 'Tarjeta' },
           { value: 'transfer', label: 'Transferencia' },
@@ -85,7 +85,8 @@ describe('payment form', () => {
         key: 'paid_at',
         label: 'Fecha del pago',
         type: 'datetime-local',
-        hint: 'Opcional. Vacía significa ahora.',
+        hint: 'Vacía significa ahora.',
+        optional: true,
       },
     ])
   })

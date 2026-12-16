@@ -1,3 +1,12 @@
+import {
+  ArrowLeftRight,
+  Banknote,
+  CreditCard,
+  Ellipsis,
+  type LucideIcon,
+  MessageCircle,
+  PhoneCall,
+} from 'lucide-react'
 import type { NoticeChannel, OrderStatus, PaymentMethod } from '../../shared/api/types.ts'
 
 /** The series letter printed before the folio number on the paper order. */
@@ -24,9 +33,9 @@ export function statusLabel(status: OrderStatus): string {
 }
 
 /** The ways the workshop tells the customer that the vehicle is ready. */
-export const NOTICE_CHANNELS: readonly { value: NoticeChannel; label: string }[] = [
-  { value: 'call', label: 'Llamada' },
-  { value: 'message', label: 'Mensaje' },
+export const NOTICE_CHANNELS: readonly { value: NoticeChannel; label: string; Icon: LucideIcon }[] = [
+  { value: 'call', label: 'Llamada', Icon: PhoneCall },
+  { value: 'message', label: 'Mensaje', Icon: MessageCircle },
 ]
 
 export function channelLabel(channel: NoticeChannel): string {
@@ -34,11 +43,11 @@ export function channelLabel(channel: NoticeChannel): string {
 }
 
 /** The ways of paying of the "Forma de pago" block of the paper order. */
-export const PAYMENT_METHODS: readonly { value: PaymentMethod; label: string }[] = [
-  { value: 'cash', label: 'Efectivo' },
-  { value: 'card', label: 'Tarjeta' },
-  { value: 'transfer', label: 'Transferencia' },
-  { value: 'other', label: 'Otro' },
+export const PAYMENT_METHODS: readonly { value: PaymentMethod; label: string; Icon: LucideIcon }[] = [
+  { value: 'cash', label: 'Efectivo', Icon: Banknote },
+  { value: 'card', label: 'Tarjeta', Icon: CreditCard },
+  { value: 'transfer', label: 'Transferencia', Icon: ArrowLeftRight },
+  { value: 'other', label: 'Otro', Icon: Ellipsis },
 ]
 
 export function paymentMethodLabel(method: PaymentMethod): string {

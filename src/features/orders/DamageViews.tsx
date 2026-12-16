@@ -52,7 +52,11 @@ export function DamageViews({ marks, renderOverlay }: DamageViewsProps) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {DAMAGE_VIEWS.map(({ value: view, label }) => (
-        <figure key={view} aria-labelledby={`${id}-${view}`} className={`${PANEL} flex flex-col gap-2 p-3`}>
+        <figure
+          key={view}
+          aria-labelledby={`${id}-${view}`}
+          className={`${PANEL} flex flex-col gap-2 p-3 in-[[data-card]]:bg-canvas`}
+        >
           <figcaption id={`${id}-${view}`} className="text-sm font-medium text-ink-muted">
             {label}
           </figcaption>

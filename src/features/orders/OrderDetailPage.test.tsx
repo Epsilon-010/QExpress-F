@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Order } from '../../shared/api/types.ts'
+import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   admin1,
@@ -130,11 +131,11 @@ describe('order detail', () => {
 
     await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
     expect(screen.getByLabelText('Kilometraje')).toHaveValue('45200')
-    expect(screen.getByLabelText('Nivel de gasolina')).toHaveValue('1/2')
+    expect(chosenIn(screen.getByLabelText('Nivel de gasolina'))).toBe('1/2')
     await user.clear(screen.getByLabelText('Kilometraje'))
     await user.type(screen.getByLabelText('Kilometraje'), '45300')
     await user.clear(screen.getByLabelText('Torre'))
-    await user.selectOptions(screen.getByLabelText('Nivel de gasolina'), '3/4')
+    await user.click(choiceIn(screen.getByLabelText('Nivel de gasolina'), '3/4'))
     fireEvent.change(screen.getByLabelText('Entrega prometida'), { target: { value: '2026-12-21T09:15' } })
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -181,7 +182,7 @@ describe('order detail', () => {
     const { callsTo, user } = await openOrder(order1, { [UPDATE]: () => json(200, order1) })
 
     await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
-    await user.selectOptions(screen.getByLabelText('Nivel de gasolina'), 'Sin registrar')
+    await user.click(choiceIn(screen.getByLabelText('Nivel de gasolina'), 'Sin registrar'))
     await user.clear(screen.getByLabelText('Notas'))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -200,21 +201,23 @@ describe('order detail', () => {
     })
 
     await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
-    expect(
-      within(screen.getByLabelText('Forma de pago'))
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Sin registrar', 'Efectivo', 'Tarjeta', 'Transferencia', 'Otro'])
-    expect(screen.getByLabelText('Forma de pago')).toHaveValue('')
-    await user.selectOptions(screen.getByLabelText('Forma de pago'), 'Tarjeta')
+    expect(choicesIn(screen.getByLabelText('Forma de pago'))).toEqual([
+      'Sin registrar',
+      'Efectivo',
+      'Tarjeta',
+      'Transferencia',
+      'Otro',
+    ])
+    expect(chosenIn(screen.getByLabelText('Forma de pago'))).toBe('Sin registrar')
+    await user.click(choiceIn(screen.getByLabelText('Forma de pago'), 'Tarjeta'))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(await screen.findByText('Tarjeta')).toBeInTheDocument()
     expect(callsTo(UPDATE).map((call) => call.body)).toEqual([{ payment_method: 'card' }])
 
     await user.click(screen.getByRole('button', { name: 'Editar recepción' }))
-    expect(screen.getByLabelText('Forma de pago')).toHaveValue('card')
-    await user.selectOptions(screen.getByLabelText('Forma de pago'), 'Sin registrar')
+    expect(chosenIn(screen.getByLabelText('Forma de pago'))).toBe('Tarjeta')
+    await user.click(choiceIn(screen.getByLabelText('Forma de pago'), 'Sin registrar'))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(callsTo(UPDATE)).toHaveLength(2))
@@ -308,6 +311,29 @@ describe('order inventory', () => {
     expect(answerOf('Tapetes de hule', 'Sí')).not.toBeChecked()
     expect(answerOf('Tapetes de hule', 'No')).not.toBeChecked()
     expect(screen.getByLabelText('Otras')).toHaveValue('')
+  })
+
+  it('answers No at once on every concept without an answer, and keeps the others', async () => {
+    const { callsTo, user } = await openOrder(order1, { [INVENTORY]: () => json(200, order1) })
+    expect(screen.getByText('1 de 2 conceptos contestados')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Marcar No en lo que falta' }))
+
+    expect(answerOf('Antena', 'Sí')).toBeChecked()
+    expect(answerOf('Tapetes de hule', 'No')).toBeChecked()
+    expect(screen.getByText('2 de 2 conceptos contestados')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Marcar No en lo que falta' })).toBeDisabled()
+    expect(callsTo(INVENTORY)).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Guardar inventario' }))
+    await screen.findByRole('status')
+    expect(callsTo(INVENTORY).map((call) => call.body)).toEqual([
+      {
+        items: [
+          { concept_id: antennaConcept.id, present: true, note: 'Bent' },
+          { concept_id: matsConcept.id, present: false },
+        ],
+      },
+    ])
   })
 
   it('replaces the inventory with every answered concept and keeps the stored notes', async () => {
