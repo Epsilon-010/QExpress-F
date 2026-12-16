@@ -1,4 +1,4 @@
-import { Copy, Link2 } from 'lucide-react'
+import { Copy, Link2, MessageCircle } from 'lucide-react'
 import { useId, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { TrackingLink } from '../../shared/api/types.ts'
@@ -7,11 +7,14 @@ import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY, INPUT, LINK } from '../../shared/ui/styles.ts'
 import { formatMoment } from './orderLabels.ts'
+import { whatsappLink, whatsappNumber } from './whatsappRules.ts'
 
 interface OrderTrackingLinkProps {
   orderId: string
   /** The link the order has now; null until one is generated. */
   link: TrackingLink | null
+  /** Where the customer is told about the vehicle; null when neither the order nor the customer has a phone. */
+  phone: string | null
   /** Called after a link is generated, so the order is read again. */
   onChanged: () => void
 }
@@ -20,7 +23,7 @@ interface OrderTrackingLinkProps {
  * The private link the customer follows the vehicle with. The first one takes a click; replacing
  * one is confirmed, because the link already sent to the customer stops working.
  */
-export function OrderTrackingLink({ orderId, link, onChanged }: OrderTrackingLinkProps) {
+export function OrderTrackingLink({ orderId, link, phone, onChanged }: OrderTrackingLinkProps) {
   const [replacing, setReplacing] = useState(false)
   const change = useChange()
 
@@ -87,16 +90,18 @@ export function OrderTrackingLink({ orderId, link, onChanged }: OrderTrackingLin
       {link === null ? (
         <p className="text-sm text-ink-muted">Esta orden todavía no tiene enlace.</p>
       ) : (
-        <SharedLink key={link.url} link={link} />
+        <SharedLink key={link.url} link={link} phone={phone} />
       )}
     </SectionCard>
   )
 }
 
 /** The message ready to send. It stays selectable, for the browsers that do not let the page copy. */
-function SharedLink({ link }: { link: TrackingLink }) {
+function SharedLink({ link, phone }: { link: TrackingLink; phone: string | null }) {
   const [copied, setCopied] = useState('')
   const messageId = useId()
+  const whatsappHintId = useId()
+  const number = whatsappNumber(phone)
 
   async function copy(text: string, done: string) {
     try {
@@ -114,10 +119,20 @@ function SharedLink({ link }: { link: TrackingLink }) {
       </label>
       <textarea id={messageId} readOnly rows={3} value={link.message} className={`${INPUT} text-base`} />
       <div className="flex flex-wrap items-center gap-3">
+        <a
+          href={whatsappLink(number, link.message)}
+          target="_blank"
+          rel="noreferrer"
+          aria-describedby={whatsappHintId}
+          className={BUTTON_PRIMARY}
+        >
+          <MessageCircle aria-hidden="true" className="size-4" />
+          Enviar por WhatsApp
+        </a>
         <button
           type="button"
           onClick={() => void copy(link.message, 'Mensaje copiado.')}
-          className={BUTTON_PRIMARY}
+          className={BUTTON_SECONDARY}
         >
           <Copy aria-hidden="true" className="size-4" />
           Copiar mensaje
@@ -131,6 +146,11 @@ function SharedLink({ link }: { link: TrackingLink }) {
         </button>
         <output>{copied}</output>
       </div>
+      <p id={whatsappHintId} className="text-ink-muted">
+        {number === null
+          ? 'Se abre WhatsApp con el mensaje escrito. Elige ahí al cliente, porque la orden no tiene su número completo.'
+          : `Se abre WhatsApp con el mensaje escrito para ${phone}. Solo falta enviarlo.`}
+      </p>
       <a href={link.url} target="_blank" rel="noreferrer" className={`${LINK} self-start break-all`}>
         {link.url}
       </a>

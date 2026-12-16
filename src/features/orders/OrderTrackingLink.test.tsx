@@ -76,6 +76,36 @@ describe('customer link of an order', () => {
     expect(await navigator.clipboard.readText()).toBe(trackingLink1.url)
   })
 
+  it.each([
+    {
+      name: 'the phone to notify',
+      order: { ...linked, notify_phone: '555 000 1122' },
+      to: '/525550001122',
+      hint: 'Se abre WhatsApp con el mensaje escrito para 555 000 1122. Solo falta enviarlo.',
+    },
+    {
+      name: 'the phone of the customer',
+      order: { ...linked, notify_phone: null },
+      to: '/525554445566',
+      hint: 'Se abre WhatsApp con el mensaje escrito para 555 444 5566. Solo falta enviarlo.',
+    },
+    {
+      name: 'a contact chosen there when there is no phone',
+      order: { ...linked, notify_phone: null, customer: { ...linked.customer, phone: null } },
+      to: '/',
+      hint: 'Se abre WhatsApp con el mensaje escrito. Elige ahí al cliente, porque la orden no tiene su número completo.',
+    },
+  ])('opens WhatsApp with the message for $name', async ({ order, to, hint }) => {
+    await openOrder(order)
+
+    const link = section().getByRole<HTMLAnchorElement>('link', { name: 'Enviar por WhatsApp' })
+    const url = new URL(link.href)
+    expect(url.origin + url.pathname).toBe(`https://wa.me${to}`)
+    expect(url.searchParams.get('text')).toBe(trackingLink1.message)
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAccessibleDescription(hint)
+  })
+
   it('says it when the browser does not let it copy', async () => {
     const { user } = await openOrder(linked)
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'))
