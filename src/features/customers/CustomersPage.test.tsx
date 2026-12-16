@@ -175,6 +175,7 @@ describe('create customer', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(screen.getByLabelText('Nombre')).toHaveAccessibleDescription('Escribe el nombre')
+    expect(screen.getByLabelText('Nombre')).toHaveFocus()
     expect(screen.getByLabelText('Teléfono')).toHaveAccessibleDescription('Escribe el teléfono')
     expect(screen.getByLabelText('Código postal')).toHaveAccessibleDescription(
       'Opcional. El código postal debe tener 5 dígitos',

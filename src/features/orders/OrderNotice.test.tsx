@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Notice, Order } from '../../shared/api/types.ts'
+import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
@@ -135,12 +136,8 @@ describe('customer notice of an order', () => {
 
     expect(notice().getByRole('heading', { name: 'Nuevo aviso' })).toBeInTheDocument()
     expect(notice().queryByRole('button', { name: 'Registrar aviso' })).not.toBeInTheDocument()
-    expect(
-      within(notice().getByLabelText('Medio'))
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Llamada', 'Mensaje'])
-    expect(notice().getByLabelText('Medio')).toHaveValue('call')
+    expect(choicesIn(notice().getByLabelText('Medio'))).toEqual(['Llamada', 'Mensaje'])
+    expect(chosenIn(notice().getByLabelText('Medio'))).toBe('Llamada')
     expect(notice().getByLabelText('Teléfono')).toHaveValue('')
     expect(notice().getByLabelText('Fecha del aviso')).toHaveValue('')
     await save(user)
@@ -164,7 +161,7 @@ describe('customer notice of an order', () => {
     const { callsTo, user } = await openOrder(notified, { [NOTIFY]: () => json(201, notified) })
 
     await user.click(notice().getByRole('button', { name: 'Registrar aviso' }))
-    await user.selectOptions(notice().getByLabelText('Medio'), 'Mensaje')
+    await user.click(choiceIn(notice().getByLabelText('Medio'), 'Mensaje'))
     await user.type(notice().getByLabelText('Teléfono'), ' 555 000 1122 ')
     fireEvent.change(notice().getByLabelText('Fecha del aviso'), { target: { value: '2026-12-16T10:00' } })
     await save(user)

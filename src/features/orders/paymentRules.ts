@@ -29,17 +29,20 @@ function dueLine({ due_cents }: OrderBalance): [label: string, amount: string] {
 /** The fields of the form, with what is left to pay next to the amount. */
 export function paymentFields(balance: OrderBalance): readonly TextFormField<PaymentField>[] {
   return [
-    { key: 'method', label: 'Forma de pago', options: PAYMENT_METHODS },
+    { key: 'method', label: 'Forma de pago', choices: PAYMENT_METHODS, wide: true },
     {
       key: 'amount',
       label: 'Monto',
       hint: `En pesos, por ejemplo 1250.50. ${dueLine(balance).join(': ')}.`,
+      prefix: '$',
+      inputMode: 'decimal',
     },
     {
       key: 'paid_at',
       label: 'Fecha del pago',
       type: 'datetime-local',
-      hint: 'Opcional. Vacía significa ahora.',
+      hint: 'Vacía significa ahora.',
+      optional: true,
     },
   ]
 }

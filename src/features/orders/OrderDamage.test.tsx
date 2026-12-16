@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { DamageMark, Order } from '../../shared/api/types.ts'
+import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
 import { inOrder, json, noContent, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
@@ -81,6 +82,7 @@ describe('order damage diagram', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'Estado de la orden',
       'Enlace del cliente',
+      'Datos de la orden',
       'Inventario del vehículo',
       'Daños del vehículo',
       'Trabajo solicitado',
@@ -139,13 +141,9 @@ describe('order damage diagram', () => {
       top: '50%',
     })
     const type = damage().getByLabelText('Tipo de daño')
-    expect(type).toHaveValue('dent')
-    expect(
-      within(type)
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Golpe', 'Rayón', 'Rotura', 'Faltante', 'Otro'])
-    await user.selectOptions(type, 'Rayón')
+    expect(chosenIn(type)).toBe('Golpe')
+    expect(choicesIn(type)).toEqual(['Golpe', 'Rayón', 'Rotura', 'Faltante', 'Otro'])
+    await user.click(choiceIn(type, 'Rayón'))
     await user.type(damage().getByLabelText('Nota'), ' Roof ')
     await user.click(damage().getByRole('button', { name: 'Guardar' }))
 
@@ -234,9 +232,9 @@ describe('order damage diagram', () => {
     })
 
     await user.click(damage().getByRole('button', { name: 'Editar marca 1' }))
-    expect(damage().getByLabelText('Tipo de daño')).toHaveValue('dent')
+    expect(chosenIn(damage().getByLabelText('Tipo de daño'))).toBe('Golpe')
     expect(damage().getByLabelText('Nota')).toHaveValue('Front door')
-    await user.selectOptions(damage().getByLabelText('Tipo de daño'), 'Rotura')
+    await user.click(choiceIn(damage().getByLabelText('Tipo de daño'), 'Rotura'))
     await user.click(damage().getByRole('button', { name: 'Guardar' }))
 
     expect(await viewOf('Lado izquierdo').findByText('Marca 1: Rotura')).toBeInTheDocument()
@@ -278,7 +276,7 @@ describe('order damage diagram', () => {
     const { callsTo, user } = await openOrder(marked)
 
     await user.click(damage().getByRole('button', { name: 'Editar marca 1' }))
-    await user.selectOptions(damage().getByLabelText('Tipo de daño'), 'Otro')
+    await user.click(choiceIn(damage().getByLabelText('Tipo de daño'), 'Otro'))
     await user.click(damage().getByRole('button', { name: 'Cancelar' }))
 
     expect(damage().queryByLabelText('Tipo de daño')).not.toBeInTheDocument()
@@ -325,11 +323,11 @@ describe('order damage diagram', () => {
     })
 
     await user.click(damage().getByRole('button', { name: 'Editar marca 1' }))
-    await user.selectOptions(damage().getByLabelText('Tipo de daño'), 'Rotura')
+    await user.click(choiceIn(damage().getByLabelText('Tipo de daño'), 'Rotura'))
     await user.click(damage().getByRole('button', { name: 'Guardar' }))
 
     expect(await damage().findByRole('alert')).toHaveTextContent('Marca de daño no encontrada')
-    expect(damage().getByLabelText('Tipo de daño')).toHaveValue('crack')
+    expect(chosenIn(damage().getByLabelText('Tipo de daño'))).toBe('Rotura')
     expect(callsTo(ORDER)).toHaveLength(1)
   })
 

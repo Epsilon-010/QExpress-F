@@ -67,6 +67,31 @@ describe('HomePage', () => {
     expect(rows[1]).not.toMatch(/Atrasada/)
   })
 
+  it('counts the vehicles received and delivered on each day of the period', async () => {
+    const delivered = { ...orderIn('delivered', 26, null), delivered_at: new Date().toISOString() }
+    stubApi({
+      ...sessionOf(staff1),
+      [LIST]: ({ url }) =>
+        new URL(url).searchParams.has('status')
+          ? json(200, { items: [], total: 0 })
+          : json(200, { items: [...ORDERS, delivered], total: 6 }),
+    })
+    const { user } = renderApp('/')
+
+    const days = within(await screen.findByRole('list', { name: 'Recibidos por día' })).getAllByRole(
+      'listitem',
+    )
+    expect(days).toHaveLength(7)
+    expect(screen.getByText('Recibidos en los últimos 7 días: 6')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Entregados' }))
+    await user.click(screen.getByRole('button', { name: '14 días' }))
+
+    const list = within(screen.getByRole('list', { name: 'Entregados por día' }))
+    expect(list.getAllByRole('listitem')).toHaveLength(14)
+    expect(screen.getByText('Entregados en los últimos 14 días: 1')).toBeInTheDocument()
+  })
+
   it('says why the board could not be read and still lets a vehicle be received', async () => {
     stubApi({ ...sessionOf(staff1), [LIST]: () => problem(503, 'Try later') })
 

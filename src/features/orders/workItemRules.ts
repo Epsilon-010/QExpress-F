@@ -1,3 +1,4 @@
+import { Cog, Hash, type LucideIcon, Store, Wrench } from 'lucide-react'
 import type {
   Worker,
   WorkItem,
@@ -11,10 +12,10 @@ import type { SelectOption } from '../../shared/ui/SelectField.tsx'
 import type { TextFormField } from '../../shared/ui/TextForm.tsx'
 
 /** The kinds of work, each one a total of the paper order: M.O., Ref. and T.O.T. */
-export const WORK_KINDS: readonly { value: WorkKind; label: string }[] = [
-  { value: 'labor', label: 'Mano de obra' },
-  { value: 'part', label: 'Refacción' },
-  { value: 'outsourced', label: 'Otro taller' },
+export const WORK_KINDS: readonly { value: WorkKind; label: string; Icon: LucideIcon }[] = [
+  { value: 'labor', label: 'Mano de obra', Icon: Wrench },
+  { value: 'part', label: 'Refacción', Icon: Cog },
+  { value: 'outsourced', label: 'Otro taller', Icon: Store },
 ]
 
 export const WORK_STATUSES: readonly { value: WorkStatus; label: string }[] = [
@@ -111,11 +112,17 @@ export function workItemFields(
     workers.push({ value: item.worker_id, label: `${item.worker_name ?? ''} (inactivo)` })
   }
   return [
-    { key: 'kind', label: 'Tipo', options: WORK_KINDS },
-    { key: 'description', label: 'Descripción' },
-    { key: 'quantity', label: 'Cantidad' },
-    { key: 'unit_price', label: 'Precio unitario', hint: 'En pesos, por ejemplo 1250.50.' },
-    { key: 'worker_id', label: 'Trabajador', options: workers },
+    { key: 'kind', label: 'Tipo', choices: WORK_KINDS, wide: true },
+    { key: 'description', label: 'Descripción', example: 'Ej. cambio de balatas delanteras', wide: true },
+    { key: 'quantity', label: 'Cantidad', Icon: Hash, inputMode: 'numeric' },
+    {
+      key: 'unit_price',
+      label: 'Precio unitario',
+      hint: 'En pesos, por ejemplo 1250.50.',
+      prefix: '$',
+      inputMode: 'decimal',
+    },
+    { key: 'worker_id', label: 'Trabajador', options: workers, wide: true },
   ]
 }
 
@@ -177,7 +184,7 @@ export function workItemChanges(item: WorkItem, values: WorkItemFormValues): Wor
 export type CancelFormValues = Record<'reason', string>
 
 export const CANCEL_FIELDS: readonly TextFormField<'reason'>[] = [
-  { key: 'reason', label: 'Motivo de la cancelación' },
+  { key: 'reason', label: 'Motivo de la cancelación', multiline: true, wide: true },
 ]
 
 export const EMPTY_CANCEL_FORM: CancelFormValues = { reason: '' }

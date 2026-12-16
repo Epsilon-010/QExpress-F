@@ -1,11 +1,15 @@
+import { Plus, UserRound } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import { api } from '../../shared/api/client.ts'
 import type { Customer } from '../../shared/api/types.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
 import { textOrDash } from '../../shared/ui/fieldRules.ts'
+import { DataList } from '../../shared/ui/DataList.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { BUTTON_PRIMARY, LINK, PAGE_TITLE, PANEL } from '../../shared/ui/styles.ts'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
+import { BUTTON_PRIMARY, LINK } from '../../shared/ui/styles.ts'
 import { CustomerVehicles } from '../vehicles/CustomerVehicles.tsx'
 
 const customerData = (customer: Customer): readonly [label: string, value: string][] => [
@@ -32,20 +36,18 @@ export function CustomerDetailPage() {
       <ErrorAlert message={state.error} />
       {state.data ? (
         <>
-          <div className="flex items-center justify-between gap-4">
-            <h1 className={PAGE_TITLE}>{state.data.name}</h1>
-            <Link to={`/orders/new?customer=${state.data.id}`} className={BUTTON_PRIMARY}>
-              Nueva orden
-            </Link>
-          </div>
-          <dl className={`${PANEL} grid grid-cols-2 gap-x-6 gap-y-5 p-6 md:grid-cols-3 lg:grid-cols-4`}>
-            {customerData(state.data).map(([label, value]) => (
-              <div key={label} className="flex min-w-0 flex-col gap-0.5">
-                <dt className="text-sm text-ink-muted">{label}</dt>
-                <dd className="font-medium break-words">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          <PageHeader
+            title={state.data.name}
+            action={
+              <Link to={`/orders/new?customer=${state.data.id}`} className={BUTTON_PRIMARY}>
+                <Plus aria-hidden="true" className="size-4" />
+                Nueva orden
+              </Link>
+            }
+          />
+          <SectionCard title="Datos del cliente" Icon={UserRound}>
+            <DataList entries={customerData(state.data)} />
+          </SectionCard>
           <CustomerVehicles key={state.data.id} customerId={state.data.id} />
         </>
       ) : null}

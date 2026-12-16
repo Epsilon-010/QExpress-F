@@ -65,8 +65,8 @@ export const EMPTY_STATUS_NOTE: StatusNoteValues = { note: '' }
 /** Any move may carry a note; on a cancellation the note is the reason, and it is required. */
 export function statusNoteFields(target: OrderStatus): readonly TextFormField<'note'>[] {
   return target === 'cancelled'
-    ? [{ key: 'note', label: 'Motivo de la cancelación' }]
-    : [{ key: 'note', label: 'Nota', hint: 'Opcional.' }]
+    ? [{ key: 'note', label: 'Motivo de la cancelación', multiline: true, wide: true }]
+    : [{ key: 'note', label: 'Nota', multiline: true, optional: true, wide: true }]
 }
 
 export function validateStatusNote(target: OrderStatus, values: StatusNoteValues) {

@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { choiceIn, chosenIn } from '../../test/choices.ts'
 import { inOrder, json, noContent, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1, staff1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
@@ -95,7 +96,7 @@ describe('create user', () => {
     await user.type(screen.getByLabelText('Nombre'), ' Staff 2 ')
     await user.type(screen.getByLabelText('Correo'), 'staff2@example.com')
     await user.type(screen.getByLabelText('Contraseña'), 'password-123')
-    await user.selectOptions(screen.getByLabelText('Rol'), 'Administrador')
+    await user.click(choiceIn(screen.getByLabelText('Rol'), 'Administrador'))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(await screen.findByRole('row', { name: /Staff 2/ })).toBeInTheDocument()
@@ -137,6 +138,7 @@ describe('create user', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
     expect(screen.getByLabelText('Nombre')).toHaveAccessibleDescription('Escribe el nombre')
+    expect(screen.getByLabelText('Nombre')).toHaveFocus()
     expect(screen.getByLabelText('Correo')).toHaveAccessibleDescription('Escribe el correo')
     expect(screen.getByLabelText('Contraseña')).toHaveAccessibleDescription(
       'La contraseña debe tener entre 10 y 128 caracteres',
@@ -211,12 +213,12 @@ describe('edit user', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Editar usuario' })).toHaveFocus()
     expect(screen.getByLabelText('Nombre')).toHaveValue('Staff 1')
     expect(screen.getByLabelText('Correo')).toHaveValue('staff1@example.com')
-    expect(screen.getByLabelText('Rol')).toHaveDisplayValue('Personal')
+    expect(chosenIn(screen.getByLabelText('Rol'))).toBe('Personal')
     expect(screen.getByLabelText('Activo')).toBeChecked()
     expect(screen.getByLabelText('Nueva contraseña (opcional)')).toHaveValue('')
     await user.clear(screen.getByLabelText('Nombre'))
     await user.type(screen.getByLabelText('Nombre'), 'Staff 9')
-    await user.selectOptions(screen.getByLabelText('Rol'), 'Administrador')
+    await user.click(choiceIn(screen.getByLabelText('Rol'), 'Administrador'))
     await user.click(screen.getByLabelText('Activo'))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
 
@@ -354,7 +356,7 @@ describe('edit user', () => {
     await user.click(screen.getByRole('button', { name: 'Editar Admin 1' }))
 
     expect(screen.getByLabelText('Nombre')).toHaveValue('Admin 1')
-    expect(screen.getByLabelText('Rol')).toHaveDisplayValue('Administrador')
+    expect(chosenIn(screen.getByLabelText('Rol'))).toBe('Administrador')
   })
 })
 

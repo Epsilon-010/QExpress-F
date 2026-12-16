@@ -31,7 +31,7 @@ describe('LoginPage', () => {
     const { user } = renderApp('/login')
     await submitLogin(user, 'admin1@example.com', 'password-123')
 
-    expect(await screen.findByText('Te damos la bienvenida, Admin 1.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Hola, Admin 1\./)).toBeInTheDocument()
     expect(window.location.pathname).toBe('/')
     expect(callsTo('POST /api/v1/auth/login')).toEqual([
       {
@@ -130,6 +130,17 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('button', { name: 'Entrando…' })).toBeDisabled()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     answer(json(200, admin1))
-    expect(await screen.findByText('Te damos la bienvenida, Admin 1.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Hola, Admin 1\./)).toBeInTheDocument()
+  })
+
+  it('shows and hides the password that is being typed', async () => {
+    stubApi({})
+    const { user } = renderApp('/login')
+    const password = await screen.findByLabelText('Contraseña')
+
+    await user.click(screen.getByRole('button', { name: 'Mostrar lo escrito' }))
+    expect(password).toHaveAttribute('type', 'text')
+    await user.click(screen.getByRole('button', { name: 'Ocultar lo escrito' }))
+    expect(password).toHaveAttribute('type', 'password')
   })
 })

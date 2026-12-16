@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Order, WorkItem } from '../../shared/api/types.ts'
+import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
@@ -115,6 +116,7 @@ describe('requested work of an order', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'Estado de la orden',
       'Enlace del cliente',
+      'Datos de la orden',
       'Inventario del vehículo',
       'Daños del vehículo',
       'Trabajo solicitado',
@@ -174,8 +176,8 @@ describe('requested work of an order', () => {
 
     expect(queriesTo(WORKERS)).toEqual([{ active: 'true' }])
     expect(work().queryByRole('button', { name: 'Agregar trabajo' })).not.toBeInTheDocument()
-    expect(optionsOf('Tipo')).toEqual(['Mano de obra', 'Refacción', 'Otro taller'])
-    expect(work().getByLabelText('Tipo')).toHaveValue('labor')
+    expect(choicesIn(work().getByLabelText('Tipo'))).toEqual(['Mano de obra', 'Refacción', 'Otro taller'])
+    expect(chosenIn(work().getByLabelText('Tipo'))).toBe('Mano de obra')
     expect(work().getByLabelText('Cantidad')).toHaveValue('1')
     expect(optionsOf('Trabajador')).toEqual(['Sin asignar', 'Worker 1'])
     expect(work().getByLabelText('Trabajador')).toHaveValue('')
@@ -197,7 +199,7 @@ describe('requested work of an order', () => {
     const { callsTo, user } = await openOrder(order1, { [ADD]: () => json(201, workItem2) })
 
     await openNewItem(user)
-    await user.selectOptions(work().getByLabelText('Tipo'), 'Otro taller')
+    await user.click(choiceIn(work().getByLabelText('Tipo'), 'Otro taller'))
     await user.type(work().getByLabelText('Descripción'), 'Alignment')
     await user.clear(work().getByLabelText('Cantidad'))
     await user.type(work().getByLabelText('Cantidad'), '3')
@@ -295,7 +297,7 @@ describe('requested work of an order', () => {
     })
 
     await openEdit(user, 1)
-    expect(work().getByLabelText('Tipo')).toHaveValue('labor')
+    expect(chosenIn(work().getByLabelText('Tipo'))).toBe('Mano de obra')
     expect(work().getByLabelText('Descripción')).toHaveValue('Change brake pads')
     expect(work().getByLabelText('Cantidad')).toHaveValue('1')
     expect(work().getByLabelText('Precio unitario')).toHaveValue('1250.50')
@@ -314,7 +316,7 @@ describe('requested work of an order', () => {
     const { callsTo, user } = await openOrder(worked, { [UPDATE_2]: () => json(200, workItem2) })
 
     await openEdit(user, 2)
-    await user.selectOptions(work().getByLabelText('Tipo'), 'Otro taller')
+    await user.click(choiceIn(work().getByLabelText('Tipo'), 'Otro taller'))
     await user.clear(work().getByLabelText('Cantidad'))
     await user.type(work().getByLabelText('Cantidad'), '4')
     await user.clear(work().getByLabelText('Precio unitario'))

@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Order, Payment } from '../../shared/api/types.ts'
+import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
 import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
@@ -148,12 +149,13 @@ describe('payments of an order', () => {
 
     expect(payments().getByRole('heading', { name: 'Nuevo pago' })).toBeInTheDocument()
     expect(payments().queryByRole('button', { name: 'Registrar pago' })).not.toBeInTheDocument()
-    expect(
-      within(payments().getByLabelText('Forma de pago'))
-        .getAllByRole('option')
-        .map((option) => option.textContent),
-    ).toEqual(['Efectivo', 'Tarjeta', 'Transferencia', 'Otro'])
-    expect(payments().getByLabelText('Forma de pago')).toHaveValue('cash')
+    expect(choicesIn(payments().getByLabelText('Forma de pago'))).toEqual([
+      'Efectivo',
+      'Tarjeta',
+      'Transferencia',
+      'Otro',
+    ])
+    expect(chosenIn(payments().getByLabelText('Forma de pago'))).toBe('Efectivo')
     await user.type(payments().getByLabelText('Monto'), ' 1000 ')
     await save(user)
 
@@ -173,7 +175,7 @@ describe('payments of an order', () => {
 
     await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
 
-    expect(payments().getByLabelText('Forma de pago')).toHaveValue('transfer')
+    expect(chosenIn(payments().getByLabelText('Forma de pago'))).toBe('Transferencia')
   })
 
   it.each([
@@ -199,7 +201,7 @@ describe('payments of an order', () => {
     const { callsTo, user } = await openOrder(order1, { [PAY]: () => json(201, paid) })
 
     await user.click(payments().getByRole('button', { name: 'Registrar pago' }))
-    await user.selectOptions(payments().getByLabelText('Forma de pago'), 'Tarjeta')
+    await user.click(choiceIn(payments().getByLabelText('Forma de pago'), 'Tarjeta'))
     await user.type(payments().getByLabelText('Monto'), '500.50')
     fireEvent.change(payments().getByLabelText('Fecha del pago'), { target: { value: '2026-12-15T12:30' } })
     await save(user)
@@ -383,7 +385,7 @@ describe('payments of an order', () => {
       await sendAgain(2)
       await user.type(payments().getByLabelText('Monto'), '0')
       await sendAgain(3)
-      await user.selectOptions(payments().getByLabelText('Forma de pago'), 'Tarjeta')
+      await user.click(choiceIn(payments().getByLabelText('Forma de pago'), 'Tarjeta'))
       await sendAgain(4)
       fireEvent.change(payments().getByLabelText('Fecha del pago'), { target: { value: '2026-12-15T12:30' } })
       await sendAgain(5)

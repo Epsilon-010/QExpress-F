@@ -1,3 +1,4 @@
+import { Plus, Wrench } from 'lucide-react'
 import { useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { Worker, WorkerUpdate } from '../../shared/api/types.ts'
@@ -14,10 +15,12 @@ import {
 import { Initials } from '../../shared/ui/NameTag.tsx'
 import { ActivePill } from '../../shared/ui/Pill.tsx'
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import { SelectField } from '../../shared/ui/SelectField.tsx'
-import { BUTTON_PRIMARY, PAGE_TITLE, ROW_BUTTON } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, ROW_BUTTON, TOOLBAR } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_WORKER_FORM,
@@ -82,17 +85,21 @@ export function WorkersPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className={PAGE_TITLE}>Trabajadores</h1>
-        {panel.kind === 'closed' ? (
-          <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
-            Nuevo trabajador
-          </button>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Trabajadores"
+        description="Los mecánicos a quienes se asignan los trabajos. No entran al sistema."
+        action={
+          panel.kind === 'closed' ? (
+            <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
+              <Plus aria-hidden="true" className="size-4" />
+              Nuevo trabajador
+            </button>
+          ) : null
+        }
+      />
 
       {panel.kind === 'create' ? (
-        <PanelSection title="Nuevo trabajador">
+        <PanelSection title="Nuevo trabajador" Icon={Wrench}>
           <TextForm
             fields={WORKER_FIELDS}
             initialValues={EMPTY_WORKER_FORM}
@@ -119,7 +126,7 @@ export function WorkersPage() {
 
       <ErrorAlert message={change.error} />
 
-      <div className="flex">
+      <div className={TOOLBAR}>
         <SelectField
           label="Mostrar"
           value={filter}
@@ -133,7 +140,9 @@ export function WorkersPage() {
 
       {list.state === null ? <LoadingScreen /> : null}
       <ErrorAlert message={list.state?.error} />
-      {workers?.length === 0 ? <p className="text-ink-muted">No hay trabajadores para mostrar.</p> : null}
+      {workers?.length === 0 ? (
+        <EmptyState Icon={Wrench}>No hay trabajadores para mostrar.</EmptyState>
+      ) : null}
       {workers?.length ? (
         <DataTable headers={HEADERS}>
           {workers.map((worker) => (

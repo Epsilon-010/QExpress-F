@@ -1,3 +1,4 @@
+import { CarFront, ChevronRight, ClipboardList, Search, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api } from '../../shared/api/client.ts'
@@ -5,11 +6,16 @@ import type { Customer, Vehicle } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { filledText } from '../../shared/ui/fieldRules.ts'
 import { SearchBox } from '../../shared/ui/ListControls.tsx'
 import { pageParams } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
-import { FIELD_LABEL, LINK, PAGE_TITLE, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { Initials } from '../../shared/ui/NameTag.tsx'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
+import { Plates } from '../../shared/ui/Plates.tsx'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
+import { BUTTON_SECONDARY, LINK } from '../../shared/ui/styles.ts'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import {
   EMPTY_RECEPTION_FORM,
@@ -39,7 +45,10 @@ export function NewOrderPage() {
       <Link to="/orders" className={`${LINK} self-start`}>
         Volver a órdenes
       </Link>
-      <h1 className={PAGE_TITLE}>Nueva orden</h1>
+      <PageHeader
+        title="Nueva orden"
+        description="Tres pasos: quién trae el vehículo, cuál es y cómo llega."
+      />
       {customerId === null ? <CustomerPicker /> : <Reception key={customerId} customerId={customerId} />}
     </section>
   )
@@ -49,15 +58,23 @@ function CustomerPicker() {
   const [search, setSearch] = useState<string | null>(null)
 
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className={SECTION_TITLE}>Cliente</h2>
-      <SearchBox label="Buscar cliente" onSearch={setSearch} />
+    <SectionCard
+      title="1. Cliente"
+      Icon={UserRound}
+      description="¿Es nuevo? Regístralo primero en Clientes."
+      action={
+        <Link to="/customers" className={`${LINK} text-sm`}>
+          Ir a Clientes
+        </Link>
+      }
+    >
+      <SearchBox label="Buscar cliente" example="Nombre, teléfono o RFC" onSearch={setSearch} />
       {search === null ? (
-        <p className="text-ink-muted">Busca al cliente que trae el vehículo.</p>
+        <EmptyState Icon={Search}>Busca al cliente que trae el vehículo.</EmptyState>
       ) : (
         <CustomerResults search={search} />
       )}
-    </section>
+    </SectionCard>
   )
 }
 
@@ -72,15 +89,26 @@ function CustomerResults({ search }: { search: string }) {
   return (
     <>
       <ErrorAlert message={list.state.error} />
-      {page?.items.length === 0 ? <p className="text-ink-muted">No hay clientes con ese dato.</p> : null}
+      {page?.items.length === 0 ? <EmptyState Icon={Search}>No hay clientes con ese dato.</EmptyState> : null}
       {page?.items.length ? (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid gap-2 md:grid-cols-2">
           {page.items.map((customer) => (
-            <li key={customer.id} className="flex flex-wrap gap-3 text-sm">
-              <Link to={`${NEW_ORDER_PATH}?customer=${customer.id}`} className={LINK}>
-                {customer.name}
-              </Link>
-              <span className="text-ink-muted">{customer.phone}</span>
+            <li
+              key={customer.id}
+              className="relative flex items-center gap-3 rounded-xl bg-canvas p-3 text-sm transition-colors hover:bg-raised"
+            >
+              <Initials name={customer.name} />
+              <span className="flex min-w-0 flex-col">
+                {/* The link covers the whole row. */}
+                <Link
+                  to={`${NEW_ORDER_PATH}?customer=${customer.id}`}
+                  className="truncate font-medium after:absolute after:inset-0"
+                >
+                  {customer.name}
+                </Link>
+                <span className="text-ink-muted">{customer.phone}</span>
+              </span>
+              <ChevronRight aria-hidden="true" className="ml-auto size-5 shrink-0 text-ink-muted" />
             </li>
           ))}
         </ul>
@@ -101,11 +129,23 @@ function Reception({ customerId }: { customerId: string }) {
 
   return (
     <>
-      <ErrorAlert message={state.error} />
+      <SectionCard
+        title="1. Cliente"
+        Icon={UserRound}
+        action={
+          <Link to={NEW_ORDER_PATH} className={BUTTON_SECONDARY}>
+            Cambiar cliente
+          </Link>
+        }
+      >
+        <ErrorAlert message={state.error} />
+        {state.data ? (
+          <p className="font-medium">
+            {state.data.name} · {state.data.phone}
+          </p>
+        ) : null}
+      </SectionCard>
       {state.data ? <ReceptionOf customer={state.data} /> : null}
-      <Link to={NEW_ORDER_PATH} className={`${LINK} self-start`}>
-        Cambiar cliente
-      </Link>
     </>
   )
 }
@@ -150,47 +190,67 @@ function ReceptionOf({ customer }: { customer: Customer }) {
 
   return (
     <>
-      <p className="font-medium">
-        {customer.name} · {customer.phone}
-      </p>
-
-      {list.state === null ? <LoadingScreen /> : null}
-      <ErrorAlert message={list.state?.error} />
-      {vehicles?.length === 0 ? (
-        <p className="text-ink-muted">
-          Este cliente no tiene vehículos registrados.{' '}
-          <Link to={`/customers/${customer.id}`} className={LINK}>
-            Registrar un vehículo
-          </Link>
-        </p>
-      ) : null}
-      {vehicles?.length ? (
-        <>
-          <fieldset className="flex flex-col gap-2">
-            <legend className={`${FIELD_LABEL} mb-2`}>Vehículo</legend>
+      <SectionCard title="2. Vehículo" Icon={CarFront} description="¿Cuál vehículo se recibe?">
+        {list.state === null ? <LoadingScreen /> : null}
+        <ErrorAlert message={list.state?.error} />
+        {vehicles?.length === 0 ? (
+          <EmptyState Icon={CarFront}>
+            Este cliente no tiene vehículos registrados.{' '}
+            <Link to={`/customers/${customer.id}`} className={LINK}>
+              Registrar un vehículo
+            </Link>
+          </EmptyState>
+        ) : null}
+        {vehicles?.length ? (
+          <fieldset className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <legend className="sr-only">Vehículo</legend>
             {vehicles.map((vehicle) => (
-              <label key={vehicle.id} className="flex items-center gap-2 text-sm">
+              <label
+                key={vehicle.id}
+                className="relative flex cursor-pointer items-center gap-3 rounded-xl border-2 border-line p-4 transition-colors hover:border-field-line has-checked:border-accent has-checked:bg-accent/5 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+              >
                 <input
                   type="radio"
                   name="vehicle"
+                  aria-label={vehicleLabel(vehicle)}
                   checked={vehicle.id === vehicleId}
                   onChange={() => choose(vehicle.id)}
+                  className="size-4.5 shrink-0"
                 />
-                {vehicleLabel(vehicle)}
+                <span className="flex min-w-0 flex-col items-start gap-1.5">
+                  <span className="font-semibold">
+                    {vehicle.brand} {vehicle.model}
+                  </span>
+                  {vehicle.plates ? (
+                    <Plates value={vehicle.plates} />
+                  ) : (
+                    <span className="text-sm text-ink-muted">Sin placas</span>
+                  )}
+                </span>
               </label>
             ))}
           </fieldset>
-          <ErrorAlert message={vehicleMissing ? VEHICLE_REQUIRED_MESSAGE : change.error} />
-          <h2 className={SECTION_TITLE}>Recepción</h2>
+        ) : null}
+        <ErrorAlert message={vehicleMissing ? VEHICLE_REQUIRED_MESSAGE : null} />
+      </SectionCard>
+
+      {vehicles?.length ? (
+        <SectionCard
+          title="3. Recepción"
+          Icon={ClipboardList}
+          description="Lo que no sepas ahora se puede completar después en la orden."
+        >
           <TextForm
             fields={NEW_RECEPTION_FIELDS}
             initialValues={EMPTY_RECEPTION_FORM}
             validate={(values) => validateReceptionForm(values)}
             saving={change.saving}
+            submitLabel="Crear orden"
             onSubmit={(values) => void create(values)}
             onCancel={() => void navigate('/orders')}
           />
-        </>
+          <ErrorAlert message={vehicleMissing ? null : change.error} />
+        </SectionCard>
       ) : null}
     </>
   )

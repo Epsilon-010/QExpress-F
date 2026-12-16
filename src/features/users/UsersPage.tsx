@@ -1,3 +1,4 @@
+import { Plus, Trash2, UserRoundPlus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import { GENERIC_ERROR_MESSAGE, problemMessage } from '../../shared/api/problemMessage.ts'
@@ -11,6 +12,7 @@ import {
 } from '../../shared/ui/DataTable.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { Initials } from '../../shared/ui/NameTag.tsx'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import { ActivePill } from '../../shared/ui/Pill.tsx'
 import {
@@ -18,7 +20,6 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   ERROR_TEXT,
-  PAGE_TITLE,
   ROW_BUTTON,
   ROW_BUTTON_DANGER,
 } from '../../shared/ui/styles.ts'
@@ -136,17 +137,21 @@ export function UsersPage() {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className={PAGE_TITLE}>Usuarios</h1>
-        {panel.kind === 'closed' ? (
-          <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
-            Nuevo usuario
-          </button>
-        ) : null}
-      </div>
+      <PageHeader
+        title="Usuarios"
+        description="Quienes entran al sistema y lo que puede hacer cada uno."
+        action={
+          panel.kind === 'closed' ? (
+            <button type="button" onClick={() => open({ kind: 'create' })} className={BUTTON_PRIMARY}>
+              <Plus aria-hidden="true" className="size-4" />
+              Nuevo usuario
+            </button>
+          ) : null
+        }
+      />
 
       {panel.kind === 'create' ? (
-        <PanelSection title="Nuevo usuario">
+        <PanelSection title="Nuevo usuario" Icon={UserRoundPlus}>
           <UserForm
             mode="create"
             initialValues={EMPTY_USER_FORM}
@@ -172,7 +177,7 @@ export function UsersPage() {
       ) : null}
 
       {panel.kind === 'delete' ? (
-        <PanelSection key={panel.user.id} title="Eliminar usuario">
+        <PanelSection key={panel.user.id} title="Eliminar usuario" Icon={Trash2}>
           <p>¿Eliminar a {panel.user.name}? Esta acción no se puede deshacer.</p>
           <div className="flex gap-3">
             <button

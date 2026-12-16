@@ -1,4 +1,5 @@
-import { type MouseEvent, useId, useState } from 'react'
+import { CircleDot } from 'lucide-react'
+import { type MouseEvent, useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import type { DamageMark, DamageView } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
@@ -13,7 +14,8 @@ import {
 } from '../../shared/ui/DataTable.tsx'
 import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { ROW_BUTTON, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import { ROW_BUTTON } from '../../shared/ui/styles.ts'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { DamageMarker, DamageViews } from './DamageViews.tsx'
 import {
@@ -51,7 +53,6 @@ interface OrderDamageProps {
 export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamageProps) {
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
-  const titleId = useId()
   const path = { order_id: orderId }
   // A mark that was removed while its form was open is no longer in the list, and its form goes with it.
   const editedIndex = panel.kind === 'edit' ? marks.findIndex((mark) => mark.id === panel.markId) : -1
@@ -119,14 +120,12 @@ export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamage
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex flex-col gap-4">
-      <h2 id={titleId} className={SECTION_TITLE}>
-        Daños del vehículo
-      </h2>
-      {editable ? (
-        <p className="text-sm text-ink-muted">Haz clic en una vista para marcar un daño que ya trae.</p>
-      ) : null}
-
+    <SectionCard
+      id="danos"
+      title="Daños del vehículo"
+      Icon={CircleDot}
+      description={editable ? 'Haz clic en una vista para marcar un daño que ya trae.' : undefined}
+    >
       <DamageViews
         marks={marks}
         renderOverlay={
@@ -216,6 +215,6 @@ export function OrderDamage({ orderId, marks, editable, onChanged }: OrderDamage
           ))}
         </DataTable>
       )}
-    </section>
+    </SectionCard>
   )
 }

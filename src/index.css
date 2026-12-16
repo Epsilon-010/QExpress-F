@@ -2,7 +2,8 @@
 @import '@fontsource-variable/inter';
 
 /*
- * The look of the workshop: white panels on light gray, a black menu and the red of the brand, without gradients.
+ * The look of the workshop: a black frame around a light page with white cards, and the red of the brand,
+ * without gradients.
  * Components use these tokens only. Red is for the brand and for actions, so problems are amber: an error
  * must not look like a button.
  */
@@ -23,13 +24,16 @@
   --shadow-panel: 0 1px 2px rgb(24 24 27 / 0.04), 0 4px 16px rgb(24 24 27 / 0.04);
   --font-sans: 'Inter Variable', system-ui, 'Segoe UI', sans-serif;
 
-  /* The stages of an order, from black to the red of the brand. */
-  --color-stage-1: #18181b;
-  --color-stage-2: #3d1218;
-  --color-stage-3: #5f111c;
-  --color-stage-4: #81111d;
-  --color-stage-5: #a4111e;
-  --color-stage-6: #c8101e;
+  /* The frame around the page: the menu and the top bar. */
+  --color-shell: #111113;
+
+  /* The open stages of an order. Neighbors stay apart for color-blind readers; a label always goes with them. */
+  --color-stage-1: #a1a1aa;
+  --color-stage-2: #52525b;
+  --color-stage-3: #d98a1f;
+  --color-stage-4: #c8101e;
+  --color-stage-5: #18181b;
+  --color-stage-6: #15803d;
 
   /* The printed order copies the paper form, whatever the look of the app is. */
   --color-sheet: #ffffff;
@@ -76,9 +80,12 @@ body {
   color: var(--color-ink);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 3px;
+/* In the base layer, so a component can draw its own focus, as the text fields do. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
 }
 
 /* On a phone a table turns into a list of cards: `DataTable` gives the name of each column as `--label-n`. */

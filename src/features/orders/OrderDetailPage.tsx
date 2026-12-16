@@ -1,14 +1,24 @@
-import { type ReactNode, useId, useState } from 'react'
+import { CarFront, ClipboardList, History, Printer, SquarePen } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api } from '../../shared/api/client.ts'
 import type { Order } from '../../shared/api/types.ts'
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert } from '../../shared/ui/DataTable.tsx'
+import { DataList } from '../../shared/ui/DataList.tsx'
 import { changedText, textOrDash } from '../../shared/ui/fieldRules.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
-import { BUTTON_SECONDARY, LINK, PAGE_TITLE, PANEL, SECTION_TITLE } from '../../shared/ui/styles.ts'
+import {
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  ICON_TILE,
+  LINK,
+  PAGE_TITLE,
+  ROW_BUTTON,
+} from '../../shared/ui/styles.ts'
+import { SectionCard } from '../../shared/ui/SectionCard.tsx'
 import { TextForm } from '../../shared/ui/TextForm.tsx'
 import { useCurrentUser } from '../auth/useCurrentUser.ts'
 import { OrderDamage } from './OrderDamage.tsx'
@@ -55,6 +65,17 @@ const orderData = (order: Order): readonly [label: string, value: ReactNode][] =
   ['Notas', textOrDash(order.notes)],
 ]
 
+/** The parts of the page below the status, in order, to jump to each. */
+const PARTS: readonly { place: string; label: string }[] = [
+  { place: 'datos', label: 'Datos' },
+  { place: 'inventario', label: 'Inventario' },
+  { place: 'danos', label: 'Daños' },
+  { place: 'trabajos', label: 'Trabajos' },
+  { place: 'aviso', label: 'Aviso' },
+  { place: 'pagos', label: 'Pagos' },
+  { place: 'seguimiento', label: 'Seguimiento' },
+]
+
 /**
  * One service order: its status, the link of the customer, its reception data, the inventory and the damage of the vehicle,
  * the requested work, the notice to the customer, the payments and the steps it went through.
@@ -82,7 +103,6 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
   const [editing, setEditing] = useState(false)
   const change = useChange()
   const user = useCurrentUser()
-  const timelineId = useId()
   const stored = receptionFormValues(order)
   // The backend refuses every change on an order that ended, so the page offers none.
   const open = !isClosed(order.status)
@@ -109,26 +129,45 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col items-start gap-1">
-          <h1 className={PAGE_TITLE}>Orden {folioLabel(order.folio_number)}</h1>
-          {user.role === 'admin' ? (
-            <Link to={`/audit?order=${order.id}`} className={`${LINK} text-sm`}>
-              Ver bitácora de la orden
-            </Link>
-          ) : null}
+      <div className="on-dark flex flex-wrap items-center justify-between gap-5 rounded-2xl p-5 sm:p-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className={`${ICON_TILE} size-14 bg-accent text-accent-ink max-sm:hidden`}>
+            <CarFront aria-hidden="true" className="size-7" />
+          </span>
+          <div className="flex min-w-0 flex-col items-start gap-1">
+            <h1 className={PAGE_TITLE}>Orden {folioLabel(order.folio_number)}</h1>
+            <p className="text-ink-muted">
+              {[order.vehicle.brand, order.vehicle.model, order.vehicle.plates].filter(Boolean).join(' ')}, de{' '}
+              {order.customer.name}
+            </p>
+            {user.role === 'admin' ? (
+              <Link to={`/audit?order=${order.id}`} className="text-sm underline underline-offset-4">
+                Ver bitácora de la orden
+              </Link>
+            ) : null}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={`/orders/${order.id}/print`} className={BUTTON_SECONDARY}>
+            <Printer aria-hidden="true" className="size-4" />
             Imprimir orden
           </Link>
           {open && !editing ? (
-            <button type="button" onClick={() => show(true)} className={BUTTON_SECONDARY}>
+            <button type="button" onClick={() => show(true)} className={BUTTON_PRIMARY}>
+              <SquarePen aria-hidden="true" className="size-4" />
               Editar recepción
             </button>
           ) : null}
         </div>
       </div>
+
+      <nav aria-label="Partes de la orden" className="-my-2 flex gap-2 overflow-x-auto py-1">
+        {PARTS.map(({ place, label }) => (
+          <a key={place} href={`#${place}`} className={`${ROW_BUTTON} bg-surface`}>
+            {label}
+          </a>
+        ))}
+      </nav>
 
       {editing ? (
         <PanelSection title="Editar recepción">
@@ -144,23 +183,19 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
       ) : null}
       <ErrorAlert message={change.error} />
 
-      <OrderStatusPanel
-        orderId={order.id}
-        status={order.status}
-        unfinishedWork={order.work_items.some((item) => isUnfinished(item.status))}
-        onChanged={onChanged}
-      />
+      <div className="grid items-start gap-6 xl:grid-cols-2">
+        <OrderStatusPanel
+          orderId={order.id}
+          status={order.status}
+          unfinishedWork={order.work_items.some((item) => isUnfinished(item.status))}
+          onChanged={onChanged}
+        />
+        <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
+      </div>
 
-      <OrderTrackingLink orderId={order.id} link={order.tracking_link} onChanged={onChanged} />
-
-      <dl className={`${PANEL} grid grid-cols-2 gap-x-6 gap-y-5 p-6 md:grid-cols-3 lg:grid-cols-4`}>
-        {orderData(order).map(([label, value]) => (
-          <div key={label} className="flex min-w-0 flex-col gap-0.5">
-            <dt className="text-sm text-ink-muted">{label}</dt>
-            <dd className="font-medium break-words">{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <SectionCard id="datos" title="Datos de la orden" Icon={ClipboardList}>
+        <DataList entries={orderData(order)} />
+      </SectionCard>
 
       <OrderInventory orderId={order.id} stored={order.inventory} editable={open} />
 
@@ -191,20 +226,20 @@ function OrderSheet({ order, onChanged }: { order: Order; onChanged: () => void 
         onChanged={onChanged}
       />
 
-      <section className={`${PANEL} flex flex-col gap-3 p-6`}>
-        <h2 id={timelineId} className={SECTION_TITLE}>
-          Seguimiento
-        </h2>
-        <ol aria-labelledby={timelineId} className="flex flex-col gap-1 text-sm">
+      <SectionCard id="seguimiento" title="Seguimiento" Icon={History}>
+        <ol aria-label="Seguimiento" className="flex flex-col border-l-2 border-line text-sm">
           {order.status_history.map((step) => (
-            <li key={step.id}>
+            <li
+              key={step.id}
+              className="relative py-2 pl-5 before:absolute before:top-3 before:-left-[7px] before:size-3 before:rounded-full before:border-2 before:border-surface before:bg-field-line last:font-medium last:before:bg-accent"
+            >
               {[statusLabel(step.to_status), formatMoment(step.changed_at), step.changed_by_name, step.note]
                 .filter(Boolean)
                 .join(' · ')}
             </li>
           ))}
         </ol>
-      </section>
+      </SectionCard>
     </>
   )
 }

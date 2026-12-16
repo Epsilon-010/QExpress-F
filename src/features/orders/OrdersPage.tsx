@@ -1,3 +1,4 @@
+import { ClipboardList, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { api } from '../../shared/api/client.ts'
@@ -6,9 +7,11 @@ import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW } from '../../shared/ui/Da
 import { Plates } from '../../shared/ui/Plates.tsx'
 import { Pager, SearchBox } from '../../shared/ui/ListControls.tsx'
 import { FIRST_PAGE, pageParams } from '../../shared/ui/listQuery.ts'
+import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
+import { PageHeader } from '../../shared/ui/PageHeader.tsx'
 import { SelectField } from '../../shared/ui/SelectField.tsx'
-import { BUTTON_PRIMARY, LINK, PAGE_TITLE } from '../../shared/ui/styles.ts'
+import { BUTTON_PRIMARY, LINK, TOOLBAR } from '../../shared/ui/styles.ts'
 import { folioLabel, formatMoment, ORDER_STATUSES } from './orderLabels.ts'
 import { OrderStatusBadge } from './OrderStatusBadge.tsx'
 
@@ -43,21 +46,32 @@ function OrdersList({ search }: { search: string }) {
 
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className={PAGE_TITLE}>Órdenes</h1>
-        <Link to="/orders/new" className={BUTTON_PRIMARY}>
-          Nueva orden
-        </Link>
-      </div>
+      <PageHeader
+        title="Órdenes"
+        description="Todos los vehículos que han entrado al taller, del más nuevo al más viejo."
+        action={
+          <Link to="/orders/new" className={BUTTON_PRIMARY}>
+            <Plus aria-hidden="true" className="size-4" />
+            Nueva orden
+          </Link>
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-6">
-        <SearchBox label="Buscar órdenes" initialText={search} onSearch={(q) => setQuery({ q, offset: 0 })} />
+      <div className={TOOLBAR}>
+        <SearchBox
+          label="Buscar órdenes"
+          example="Folio, cliente o placas"
+          initialText={search}
+          onSearch={(q) => setQuery({ q, offset: 0 })}
+        />
         <SelectField label="Estado" value={statusChoice} onChange={filterBy} options={STATUS_OPTIONS} />
       </div>
 
       {list.state === null ? <LoadingScreen /> : null}
       <ErrorAlert message={list.state?.error} />
-      {page?.items.length === 0 ? <p className="text-ink-muted">No hay órdenes para mostrar.</p> : null}
+      {page?.items.length === 0 ? (
+        <EmptyState Icon={ClipboardList}>No hay órdenes para mostrar.</EmptyState>
+      ) : null}
       {page?.items.length ? (
         <DataTable headers={HEADERS}>
           {page.items.map((order) => (

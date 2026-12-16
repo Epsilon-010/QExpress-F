@@ -35,10 +35,15 @@ const errorsOf = (order: Order, received_at: string) =>
 
 describe('reception date', () => {
   it('is the first field; only a new order takes it empty, as now', () => {
-    expect(RECEPTION_FIELDS[0]).toEqual({ key: 'received_at', label: 'Ingreso', type: 'datetime-local' })
+    expect(RECEPTION_FIELDS[0]).toMatchObject({
+      key: 'received_at',
+      label: 'Ingreso',
+      type: 'datetime-local',
+    })
     expect(NEW_RECEPTION_FIELDS[0]).toEqual({
       ...RECEPTION_FIELDS[0],
-      hint: 'Opcional. Vacía significa ahora.',
+      hint: 'Vacía significa ahora.',
+      optional: true,
     })
     expect(NEW_RECEPTION_FIELDS.slice(1)).toEqual(RECEPTION_FIELDS.slice(1))
     expect(validateReceptionForm(EMPTY_RECEPTION_FORM)).toEqual({})
