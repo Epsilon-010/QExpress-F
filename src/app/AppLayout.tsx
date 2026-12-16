@@ -95,7 +95,9 @@ export function AppLayout({ user, onLogout }: AppLayoutProps) {
           </nav>
           <div className="mt-auto hidden flex-col gap-3 rounded-2xl bg-surface p-4 text-sm lg:flex">
             <p className="font-semibold">¿Llegó un vehículo?</p>
-            <p className="text-ink-muted">Busca al cliente y llena su orden paso a paso.</p>
+            <p className="text-ink-muted">
+              Registra al cliente, su vehículo y la orden en una sola pantalla.
+            </p>
             <Link to="/orders/new" className={BUTTON_PRIMARY}>
               Empezar orden
             </Link>

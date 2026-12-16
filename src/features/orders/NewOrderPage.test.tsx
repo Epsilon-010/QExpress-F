@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Vehicle } from '../../shared/api/types.ts'
 import { choiceIn } from '../../test/choices.ts'
-import { json, problem, stubApi } from '../../test/fakeApi.ts'
+import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import { customer1, order1, staff1, vehicle1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { sessionOf } from '../../test/sessions.ts'
@@ -10,6 +10,8 @@ import { sessionOf } from '../../test/sessions.ts'
 const CUSTOMERS = 'GET /api/v1/customers'
 const CUSTOMER = `GET /api/v1/customers/${customer1.id}`
 const VEHICLES = 'GET /api/v1/vehicles'
+const ADD_CUSTOMER = 'POST /api/v1/customers'
+const ADD_VEHICLE = 'POST /api/v1/vehicles'
 const CREATE = 'POST /api/v1/orders'
 const NEW_FOR_CUSTOMER = `/orders/new?customer=${customer1.id}`
 
@@ -33,8 +35,141 @@ const afterCreating = {
   'GET /api/v1/inventory-concepts': () => json(200, { items: [], total: 0 }),
 }
 
+const noMatches = { [CUSTOMERS]: () => json(200, { items: [], total: 0 }) }
+
+type User = ReturnType<typeof renderApp>['user']
+
+const MORE_OF_RECEPTION = 'Más datos de la recepción'
+
+async function typeNewCustomerAndVehicle(user: User) {
+  await user.type(await screen.findByLabelText('Nombre'), ' Guest 1 ')
+  await user.type(screen.getByLabelText('Teléfono'), '555 000 1122')
+  await user.type(screen.getByLabelText('Marca'), 'Brand 1')
+  await user.type(screen.getByLabelText('Modelo'), 'Model 1')
+}
+
 describe('new order', () => {
-  it('finds the customer, takes the reception data and opens the created order', async () => {
+  it('registers a new customer, its vehicle and the order from one screen', async () => {
+    const { calls, callsTo } = stubApi({
+      ...sessionOf(staff1),
+      ...noMatches,
+      ...afterCreating,
+      [ADD_CUSTOMER]: () => json(201, customer1),
+      [ADD_VEHICLE]: () => json(201, vehicle1),
+    })
+    const { user } = renderApp('/orders/new')
+
+    await typeNewCustomerAndVehicle(user)
+    await user.click(screen.getByRole('button', { name: 'Más datos del cliente' }))
+    await user.type(screen.getByLabelText('Código postal'), '64000')
+    await user.type(screen.getByLabelText('Placas'), 'abc-1234')
+    await user.click(screen.getByRole('button', { name: 'Más datos del vehículo' }))
+    await user.type(screen.getByLabelText('Tipo'), 'Sedan')
+    await user.type(screen.getByLabelText('Kilometraje'), '45200')
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })).toBeInTheDocument()
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([
+      '/api/v1/customers',
+      '/api/v1/vehicles',
+      '/api/v1/orders',
+    ])
+    expect(callsTo(ADD_CUSTOMER)[0]?.body).toEqual({
+      name: 'Guest 1',
+      phone: '555 000 1122',
+      postal_code: '64000',
+    })
+    expect(callsTo(ADD_VEHICLE)[0]?.body).toEqual({
+      customer_id: customer1.id,
+      brand: 'Brand 1',
+      model: 'Model 1',
+      plates: 'abc-1234',
+      type: 'Sedan',
+    })
+    expect(callsTo(CREATE)[0]?.body).toEqual({
+      customer_id: customer1.id,
+      vehicle_id: vehicle1.id,
+      odometer_km: 45200,
+    })
+  })
+
+  it('keeps what was already registered when a later step fails, so trying again repeats nothing', async () => {
+    const { callsTo } = stubApi({
+      ...sessionOf(staff1),
+      ...noMatches,
+      ...afterCreating,
+      [ADD_CUSTOMER]: () => json(201, customer1),
+      [ADD_VEHICLE]: inOrder(
+        () => problem(409, 'That serial number is already registered'),
+        () => json(201, vehicle1),
+      ),
+      [VEHICLES]: inOrder(
+        () => json(200, { items: [], total: 0 }),
+        () => json(200, { items: [vehicle1], total: 1 }),
+      ),
+      [CREATE]: inOrder(
+        () => problem(500, 'Internal error'),
+        () => json(201, order1),
+      ),
+    })
+    const { user } = renderApp('/orders/new')
+
+    await typeNewCustomerAndVehicle(user)
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(await screen.findByText('Customer 1 · 555 444 5566')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Marca')).toHaveValue('Brand 1')
+
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    expect(await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })).toBeChecked()
+    expect(screen.getByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
+
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })).toBeInTheDocument()
+    expect(callsTo(ADD_CUSTOMER)).toHaveLength(1)
+    expect(callsTo(ADD_VEHICLE)).toHaveLength(2)
+    expect(callsTo(CREATE)).toHaveLength(2)
+  })
+
+  it('asks for the customer and the vehicle before sending anything', async () => {
+    const { calls } = stubApi(sessionOf(staff1))
+    const { user } = renderApp('/orders/new')
+
+    await user.click(await screen.findByRole('button', { name: 'Crear orden' }))
+
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
+      'Escribe el nombre',
+      'Escribe el teléfono',
+      'Escribe la marca',
+      'Escribe el modelo',
+    ])
+    expect(screen.getByLabelText('Nombre')).toHaveFocus()
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0)
+  })
+
+  it('adds another vehicle to a registered customer', async () => {
+    const { callsTo } = stubApi({
+      ...receptionOf(vehicle1),
+      ...afterCreating,
+      [ADD_VEHICLE]: () => json(201, vehicle2),
+    })
+    const { user } = renderApp(NEW_FOR_CUSTOMER)
+
+    await user.click(await screen.findByRole('radio', { name: 'Otro vehículo' }))
+    await user.type(screen.getByLabelText('Marca'), 'Brand 2')
+    await user.type(screen.getByLabelText('Modelo'), 'Model 2')
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+
+    await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
+    expect(callsTo(ADD_VEHICLE)[0]?.body).toEqual({
+      customer_id: customer1.id,
+      brand: 'Brand 2',
+      model: 'Model 2',
+    })
+    expect(callsTo(CREATE)[0]?.body).toEqual({ customer_id: customer1.id, vehicle_id: vehicle2.id })
+  })
+
+  it('offers the registered customer while its name is typed, takes the reception data and opens the created order', async () => {
     const { callsTo, queriesTo } = stubApi({
       ...receptionOf(vehicle1, vehicle2),
       ...afterCreating,
@@ -42,18 +177,18 @@ describe('new order', () => {
     })
     const { user } = renderApp('/orders/new')
 
-    await user.type(await screen.findByLabelText('Buscar cliente'), 'Customer')
-    await user.click(screen.getByRole('button', { name: 'Buscar' }))
-    await user.click(await screen.findByRole('link', { name: 'Customer 1' }))
+    await user.type(await screen.findByLabelText('Nombre'), 'Customer')
+    await user.click(await screen.findByRole('button', { name: 'Usar a Customer 1 · 555 444 5566' }))
 
-    expect(queriesTo(CUSTOMERS)).toEqual([{ q: 'Customer', limit: '25', offset: '0' }])
+    expect(queriesTo(CUSTOMERS).at(-1)).toEqual({ q: 'Customer', limit: '5', offset: '0' })
     expect(await screen.findByText('Customer 1 · 555 444 5566')).toBeInTheDocument()
     await user.click(await screen.findByRole('radio', { name: 'Brand 2 Model 2 · sin placas' }))
     fireEvent.change(screen.getByLabelText('Entrega prometida'), { target: { value: '2026-12-20T10:30' } })
     await user.type(screen.getByLabelText('Kilometraje'), '45200')
     await user.click(choiceIn(screen.getByLabelText('Nivel de gasolina'), '3/4'))
+    await user.click(screen.getByRole('button', { name: MORE_OF_RECEPTION }))
     await user.type(screen.getByLabelText('Torre'), ' T1 ')
-    await user.type(screen.getByLabelText('Color'), 'Red')
+    await user.type(screen.getByLabelText('Casilla COLOR'), 'Red')
     await user.type(screen.getByLabelText('Teléfono para avisar'), '555 000 1122')
     await user.click(choiceIn(screen.getByLabelText('Forma de pago'), 'Transferencia'))
     await user.type(screen.getByLabelText('Notas'), 'Check brakes')
@@ -95,7 +230,9 @@ describe('new order', () => {
     const { callsTo } = stubApi({ ...receptionOf(vehicle1), ...afterCreating })
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
-    const date = await screen.findByLabelText('Ingreso')
+    await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
+    await user.click(screen.getByRole('button', { name: MORE_OF_RECEPTION }))
+    const date = screen.getByLabelText('Ingreso')
     expect(date).toHaveValue('')
     expect(date).toHaveAccessibleDescription('Opcional. Vacía significa ahora.')
     fireEvent.change(date, { target: { value: '2026-12-01T08:30' } })
@@ -142,9 +279,14 @@ describe('new order', () => {
     const { callsTo } = stubApi(receptionOf(vehicle1))
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
-    await user.type(await screen.findByLabelText('Kilometraje'), '45.2')
+    await screen.findByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })
+    await user.type(screen.getByLabelText('Kilometraje'), '45.2')
+    await user.click(screen.getByRole('button', { name: MORE_OF_RECEPTION }))
     await user.type(screen.getByLabelText('Teléfono para avisar'), '123')
     await user.type(screen.getByLabelText('Torre'), 'T'.repeat(21))
+    // A wrong field is never left out of sight.
+    await user.click(screen.getByRole('button', { name: MORE_OF_RECEPTION }))
+    expect(screen.queryByLabelText('Torre')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Crear orden' }))
 
     expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual([
@@ -171,18 +313,24 @@ describe('new order', () => {
     expect(window.location.pathname).toBe('/orders/new')
   })
 
-  it('sends to the page of a customer that has no vehicles', async () => {
+  it('asks for the vehicle right there when the customer has none', async () => {
     stubApi(receptionOf())
 
     renderApp(NEW_FOR_CUSTOMER)
 
-    expect(await screen.findByText('Este cliente no tiene vehículos registrados.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Registrar un vehículo' })).toHaveAttribute(
-      'href',
-      `/customers/${customer1.id}`,
-    )
-    expect(screen.queryByRole('button', { name: 'Crear orden' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Cambiar cliente' })).toHaveAttribute('href', '/orders/new')
+    expect(await screen.findByLabelText('Marca')).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Otro vehículo' })).not.toBeInTheDocument()
+  })
+
+  it('lets another customer be written instead of the chosen one', async () => {
+    stubApi(receptionOf(vehicle1))
+    const { user } = renderApp(NEW_FOR_CUSTOMER)
+
+    await user.click(await screen.findByRole('button', { name: 'Cambiar cliente' }))
+
+    expect(screen.getByLabelText('Nombre')).toHaveValue('')
+    expect(screen.getByLabelText('Marca')).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Brand 1 Model 1 · ABC1234' })).not.toBeInTheDocument()
   })
 
   it('explains that the customer does not exist and asks for no vehicles', async () => {
@@ -197,20 +345,15 @@ describe('new order', () => {
     expect(callsTo(VEHICLES)).toHaveLength(0)
   })
 
-  it('says when the search finds no customer and when there are more than the ones shown', async () => {
-    let total = 0
+  it('says when more customers match than the ones shown', async () => {
     stubApi({
       ...sessionOf(staff1),
-      [CUSTOMERS]: () => json(200, { items: total === 0 ? [] : [customer1], total }),
+      [CUSTOMERS]: () => json(200, { items: [customer1], total: 40 }),
     })
     const { user } = renderApp('/orders/new')
 
-    await user.click(await screen.findByRole('button', { name: 'Buscar' }))
-    expect(await screen.findByText('No hay clientes con ese dato.')).toBeInTheDocument()
+    await user.type(await screen.findByLabelText('Teléfono'), '5554')
 
-    total = 40
-    await user.type(screen.getByLabelText('Buscar cliente'), 'Cust')
-    await user.click(screen.getByRole('button', { name: 'Buscar' }))
     expect(await screen.findByText('Hay más clientes; escribe más para acotar.')).toBeInTheDocument()
   })
 
@@ -221,13 +364,13 @@ describe('new order', () => {
     })
     const { user } = renderApp(NEW_FOR_CUSTOMER)
 
-    await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    await user.click(await screen.findByRole('link', { name: 'Cancelar' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Órdenes' })).toBeInTheDocument()
     expect(callsTo(CREATE)).toHaveLength(0)
   })
 
-  it('shows the reason and no form when the vehicles or the customers cannot be read', async () => {
+  it('shows the reason when the vehicles or the customers cannot be read', async () => {
     stubApi({
       ...sessionOf(staff1),
       [CUSTOMER]: () => json(200, customer1),
@@ -241,9 +384,10 @@ describe('new order', () => {
     unmount()
 
     renderApp('/orders/new')
-    await user.click(await screen.findByRole('button', { name: 'Buscar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Ocurrió un error. Intenta de nuevo.')
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+    await user.type(await screen.findByLabelText('Nombre'), 'Customer')
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'No se pudo revisar si el cliente ya está registrado.',
+    )
   })
 
   it('opens the new order of a customer from its page', async () => {

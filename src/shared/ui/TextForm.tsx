@@ -82,28 +82,12 @@ export function TextForm<K extends string>({
     <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-7">
       {partsOf(fields).map((part) => (
         <FormPart key={part.fields[0]?.key} group={part.group}>
-          {part.fields.map(({ key, label, type, options, choices, wide, group: _group, ...look }) => {
-            const field = {
-              label,
-              value: values[key],
-              onChange: (value: string) => setValues((current) => ({ ...current, [key]: value })),
-            }
-            return (
-              <div key={key} className={wide ? 'md:col-span-2' : undefined}>
-                {choices ? <ChoiceField {...field} choices={choices} /> : null}
-                {options ? <SelectField {...field} options={options} /> : null}
-                {choices || options ? null : (
-                  <TextField
-                    {...field}
-                    {...look}
-                    type={type ?? 'text'}
-                    autoComplete="off"
-                    error={errors[key]}
-                  />
-                )}
-              </div>
-            )
-          })}
+          <FieldGrid
+            fields={part.fields}
+            values={values}
+            errors={errors}
+            onChange={(key, value) => setValues((current) => ({ ...current, [key]: value }))}
+          />
         </FormPart>
       ))}
       <div className="flex flex-wrap gap-3 border-t border-line pt-5">
@@ -119,10 +103,36 @@ export function TextForm<K extends string>({
   )
 }
 
+interface FieldGridProps<K extends string> {
+  fields: readonly TextFormField<K>[]
+  values: Record<K, string>
+  errors: Partial<Record<K, string>>
+  onChange: (key: K, value: string) => void
+}
+
+/** The fields alone, in two columns, for a screen that sends several groups of them together. */
+export function FieldGrid<K extends string>({ fields, values, errors, onChange }: FieldGridProps<K>) {
+  return (
+    <div className="grid items-start gap-x-5 gap-y-5 md:grid-cols-2">
+      {fields.map(({ key, label, type, options, choices, wide, group: _group, ...look }) => {
+        const field = { label, value: values[key], onChange: (value: string) => onChange(key, value) }
+        return (
+          <div key={key} className={wide ? 'md:col-span-2' : undefined}>
+            {choices ? <ChoiceField {...field} choices={choices} /> : null}
+            {options ? <SelectField {...field} options={options} /> : null}
+            {choices || options ? null : (
+              <TextField {...field} {...look} type={type ?? 'text'} autoComplete="off" error={errors[key]} />
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function FormPart({ group, children }: { group: FieldGroup | undefined; children: ReactNode }) {
   const id = useId()
-  const grid = <div className="grid items-start gap-x-5 gap-y-5 md:grid-cols-2">{children}</div>
-  if (!group) return grid
+  if (!group) return children
 
   return (
     <fieldset aria-labelledby={id} className="flex min-w-0 flex-col gap-4">
@@ -134,7 +144,7 @@ function FormPart({ group, children }: { group: FieldGroup | undefined; children
           {group.title}
         </span>
       </div>
-      {grid}
+      {children}
     </fieldset>
   )
 }
