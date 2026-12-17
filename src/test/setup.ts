@@ -10,5 +10,6 @@ configure({ asyncUtilTimeout: 5_000 })
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  localStorage.clear()
   window.history.replaceState(null, '', '/')
 })
