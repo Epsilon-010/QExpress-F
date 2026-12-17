@@ -1,15 +1,19 @@
 import { Plus, Trash2, UserRoundPlus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { api } from '../../shared/api/client.ts'
 import { GENERIC_ERROR_MESSAGE, problemMessage } from '../../shared/api/problemMessage.ts'
 import type { User } from '../../shared/api/types.ts'
+import { useLoaded } from '../../shared/api/useLoaded.ts'
 import {
   DataTable,
+  ErrorAlert,
   ROW_ACTIONS,
   TABLE_ACTIONS_CELL,
   TABLE_CELL,
   TABLE_ROW,
 } from '../../shared/ui/DataTable.tsx'
+import { Pager } from '../../shared/ui/ListControls.tsx'
+import { FIRST_PLACE, placeParams } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { Initials } from '../../shared/ui/NameTag.tsx'
 import { PageHeader } from '../../shared/ui/PageHeader.tsx'
@@ -37,20 +41,12 @@ const CLOSED: Panel = { kind: 'closed' }
 /** The answer of a request that changes users: only whether it worked and why not. */
 type ChangeAnswer = Promise<{ response: Response; error?: unknown }>
 
-/** The list as the server last answered it: the users, or the reason it could not be read. */
-type UsersList = { users: User[]; error: null } | { users: null; error: string }
-
-async function fetchUsers(): Promise<UsersList> {
-  try {
-    const { data, error } = await api.GET('/api/v1/users')
-    return data ? { users: data, error: null } : { users: null, error: problemMessage(error) }
-  } catch {
-    return { users: null, error: GENERIC_ERROR_MESSAGE }
-  }
-}
-
 export function UsersPage() {
-  const [list, setList] = useState<UsersList | null>(null)
+  const [place, setPlace] = useState(FIRST_PLACE)
+  const list = useLoaded(place.join(), () =>
+    api.GET('/api/v1/users', { params: { query: placeParams(place) } }),
+  )
+  const page = list.state?.data
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const [saving, setSaving] = useState(false)
   const [changeError, setChangeError] = useState<string | null>(null)
@@ -58,16 +54,6 @@ export function UsersPage() {
   const { updateUser } = useSession()
   // The row whose change is on its way: its actions stay disabled until the server answers.
   const busyId = saving && (panel.kind === 'edit' || panel.kind === 'delete') ? panel.user.id : null
-
-  useEffect(() => {
-    let active = true
-    void fetchUsers().then((next) => {
-      if (active) setList(next)
-    })
-    return () => {
-      active = false
-    }
-  }, [])
 
   function open(next: Panel) {
     setChangeError(null)
@@ -91,7 +77,7 @@ export function UsersPage() {
       return
     }
     setPanel(CLOSED)
-    setList(await fetchUsers())
+    list.reload()
   }
 
   function create(values: UserFormValues) {
@@ -196,13 +182,10 @@ export function UsersPage() {
         </PanelSection>
       ) : null}
 
-      {list === null ? <LoadingScreen /> : null}
-      {list?.error ? (
-        <p role="alert" className={ERROR_TEXT}>
-          {list.error}
-        </p>
-      ) : null}
-      {list?.users ? <UsersTable users={list.users} busyId={busyId} onOpen={open} /> : null}
+      {list.state === null ? <LoadingScreen /> : null}
+      <ErrorAlert message={list.state?.error} />
+      {page?.items.length ? <UsersTable users={page.items} busyId={busyId} onOpen={open} /> : null}
+      {page ? <Pager place={place} page={page} outdated={list.outdated} onChange={setPlace} /> : null}
     </section>
   )
 }

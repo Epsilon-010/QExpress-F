@@ -15,6 +15,8 @@ import {
 import { Initials } from '../../shared/ui/NameTag.tsx'
 import { ActivePill } from '../../shared/ui/Pill.tsx'
 import { changedText, filledText, textOrDash } from '../../shared/ui/fieldRules.ts'
+import { Pager } from '../../shared/ui/ListControls.tsx'
+import { FIRST_PLACE, placeParams } from '../../shared/ui/listQuery.ts'
 import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PageHeader } from '../../shared/ui/PageHeader.tsx'
@@ -45,14 +47,17 @@ const HEADERS = ['Nombre', 'Teléfono', 'Especialidad', 'Activo', 'Acciones']
 
 export function WorkersPage() {
   const [filter, setFilter] = useState<Filter>('active')
+  const [place, setPlace] = useState(FIRST_PLACE)
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
-  const list = useLoaded(filter, () =>
+  const list = useLoaded(`${place.join()} ${filter}`, () =>
     api.GET('/api/v1/workers', {
-      params: { query: filter === 'all' ? {} : { active: filter === 'active' } },
+      params: {
+        query: { ...placeParams(place), ...(filter === 'all' ? {} : { active: filter === 'active' }) },
+      },
     }),
   )
-  const workers = list.state?.data
+  const page = list.state?.data
 
   function open(next: Panel) {
     change.clearError()
@@ -132,7 +137,9 @@ export function WorkersPage() {
           value={filter}
           onChange={(value) => {
             const next = FILTERS.find((option) => option.value === value)
-            if (next) setFilter(next.value)
+            if (!next) return
+            setFilter(next.value)
+            setPlace(FIRST_PLACE)
           }}
           options={FILTERS}
         />
@@ -140,12 +147,12 @@ export function WorkersPage() {
 
       {list.state === null ? <LoadingScreen /> : null}
       <ErrorAlert message={list.state?.error} />
-      {workers?.length === 0 ? (
+      {page?.items.length === 0 ? (
         <EmptyState Icon={Wrench}>No hay trabajadores para mostrar.</EmptyState>
       ) : null}
-      {workers?.length ? (
+      {page?.items.length ? (
         <DataTable headers={HEADERS}>
-          {workers.map((worker) => (
+          {page.items.map((worker) => (
             <tr key={worker.id} className={TABLE_ROW}>
               <td className={TABLE_CELL}>
                 <span className="flex items-center gap-3">
@@ -184,6 +191,7 @@ export function WorkersPage() {
           ))}
         </DataTable>
       ) : null}
+      {page ? <Pager place={place} page={page} outdated={list.outdated} onChange={setPlace} /> : null}
     </section>
   )
 }

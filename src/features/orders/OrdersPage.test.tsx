@@ -33,7 +33,11 @@ const listed2: OrderListItem = {
 const pageOf =
   (total: number, ...items: OrderListItem[]) =>
   () =>
-    json(200, { items, total })
+    json(200, {
+      items,
+      total,
+      next_cursor: total > items.length ? (items.at(-1)?.id ?? null) : null,
+    })
 
 const cellsOf = (name: RegExp) =>
   within(screen.getByRole('row', { name }))
@@ -73,8 +77,8 @@ describe('orders list', () => {
       expect(screen.getByRole('link', { name: 'G-12' })).toHaveAttribute('href', `/orders/${order1.id}`)
       expect(screen.getByRole('link', { name: 'Nueva orden' })).toHaveAttribute('href', '/orders/new')
       expect(screen.getByText('Mostrando 1–2 de 2')).toBeInTheDocument()
-      // The home page, where the visit starts, reads its own orders without an offset.
-      expect(queriesTo(LIST).filter((query) => 'offset' in query)).toEqual([{ limit: '25', offset: '0' }])
+      // The home page, where the visit starts, reads its own orders in longer pages.
+      expect(queriesTo(LIST).filter((query) => query['limit'] === '25')).toEqual([{ limit: '25' }])
     },
   )
 
@@ -90,11 +94,11 @@ describe('orders list', () => {
     await pickOption(user, screen.getByLabelText('Estado'), 'Todos')
 
     expect(queriesTo(LIST)).toEqual([
-      { limit: '25', offset: '0' },
-      { limit: '25', offset: '25' },
-      { q: 'ABC1234', limit: '25', offset: '0' },
-      { q: 'ABC1234', status: 'finished', limit: '25', offset: '0' },
-      { q: 'ABC1234', limit: '25', offset: '0' },
+      { limit: '25' },
+      { limit: '25', cursor: listed1.id },
+      { q: 'ABC1234', limit: '25' },
+      { q: 'ABC1234', status: 'finished', limit: '25' },
+      { q: 'ABC1234', limit: '25' },
     ])
   })
 

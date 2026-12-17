@@ -17,10 +17,11 @@ async function load<T>(request: () => ReadAnswer<T>): Promise<Loaded<T>> {
 
 /**
  * Reads from the API when the screen opens, every time `key` changes and on `reload()`.
- * `state` is null until the first answer; later reads keep the previous answer on screen until theirs arrives.
+ * `state` is null until the first answer; later reads keep the previous answer on screen until theirs arrives,
+ * and meanwhile `outdated` says that what is on screen belongs to another `key`.
  */
 export function useLoaded<T>(key: string, request: () => ReadAnswer<T>) {
-  const [state, setState] = useState<Loaded<T> | null>(null)
+  const [answer, setAnswer] = useState<{ key: string; state: Loaded<T> } | null>(null)
   const [version, setVersion] = useState(0)
   // The event always calls the latest `request`; `key` and `version` only say when to read again.
   const read = useEffectEvent((_key: string, _version: number) => load(request))
@@ -28,12 +29,16 @@ export function useLoaded<T>(key: string, request: () => ReadAnswer<T>) {
   useEffect(() => {
     let active = true
     void read(key, version).then((next) => {
-      if (active) setState(next)
+      if (active) setAnswer({ key, state: next })
     })
     return () => {
       active = false
     }
   }, [key, version])
 
-  return { state, reload: () => setVersion((current) => current + 1) }
+  return {
+    state: answer?.state ?? null,
+    outdated: answer?.key !== key,
+    reload: () => setVersion((current) => current + 1),
+  }
 }

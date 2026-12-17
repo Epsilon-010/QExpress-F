@@ -198,7 +198,7 @@ describe('new order', () => {
     await user.type(await screen.findByLabelText('Nombre'), 'Customer')
     await user.click(await screen.findByRole('button', { name: 'Usar a Customer 1 · 555 444 5566' }))
 
-    expect(queriesTo(CUSTOMERS).at(-1)).toEqual({ q: 'Customer', limit: '5', offset: '0' })
+    expect(queriesTo(CUSTOMERS).at(-1)).toEqual({ q: 'Customer', limit: '5' })
     expect(await screen.findByText('Customer 1 · 555 444 5566')).toBeInTheDocument()
     await user.click(await screen.findByRole('radio', { name: 'Brand 2 Model 2 · sin placas' }))
     await pickMoment(user, screen.getByLabelText('Entrega prometida'), '2026-12-20T10:30')
@@ -229,7 +229,7 @@ describe('new order', () => {
         notes: 'Check brakes',
       },
     ])
-    expect(queriesTo(VEHICLES)).toEqual([{ customer_id: customer1.id, limit: '100', offset: '0' }])
+    expect(queriesTo(VEHICLES)).toEqual([{ customer_id: customer1.id, limit: '100' }])
   })
 
   it('takes the only vehicle of the customer and sends no blank field', async () => {

@@ -34,7 +34,7 @@ export function CustomerMatches({ text, onChoose }: CustomerMatchesProps) {
 
 function Matches({ text, onChoose }: CustomerMatchesProps) {
   const { state } = useLoaded(text, () =>
-    api.GET('/api/v1/customers', { params: { query: { q: text, limit: MAX_MATCHES, offset: 0 } } }),
+    api.GET('/api/v1/customers', { params: { query: { q: text, limit: MAX_MATCHES } } }),
   )
   if (state?.error) return <ErrorAlert message="No se pudo revisar si el cliente ya está registrado." />
   const page = state?.data

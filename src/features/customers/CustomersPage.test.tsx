@@ -24,7 +24,11 @@ const customer2: Customer = {
 const pageOf =
   (total: number, ...items: Customer[]) =>
   () =>
-    json(200, { items, total })
+    json(200, {
+      items,
+      total,
+      next_cursor: total > items.length ? (items.at(-1)?.id ?? null) : null,
+    })
 
 async function openCustomers(routes: Parameters<typeof stubApi>[0]) {
   const api = stubApi({ ...sessionOf(staff1), [LIST]: pageOf(2, customer1, customer2), ...routes })
@@ -64,7 +68,7 @@ describe('customers list', () => {
       `/customers/${customer1.id}`,
     )
     expect(screen.getByText('Mostrando 1–2 de 2')).toBeInTheDocument()
-    expect(queriesTo(LIST)).toEqual([{ limit: '25', offset: '0' }])
+    expect(queriesTo(LIST)).toEqual([{ limit: '25' }])
   })
 
   it('searches from the first page with the text typed in the search box', async () => {
@@ -77,10 +81,7 @@ describe('customers list', () => {
 
     expect(await screen.findByText('Mostrando 1–1 de 1')).toBeInTheDocument()
     expect(screen.queryByRole('row', { name: /Customer 1/ })).not.toBeInTheDocument()
-    expect(queriesTo(LIST)).toEqual([
-      { limit: '25', offset: '0' },
-      { q: 'Customer 2', limit: '25', offset: '0' },
-    ])
+    expect(queriesTo(LIST)).toEqual([{ limit: '25' }, { q: 'Customer 2', limit: '25' }])
   })
 
   it('moves between pages and keeps the search text', async () => {
@@ -104,9 +105,9 @@ describe('customers list', () => {
     await user.click(screen.getByRole('button', { name: 'Anterior' }))
     expect(await screen.findByText('Mostrando 1–1 de 60')).toBeInTheDocument()
     expect(queriesTo(LIST).slice(1)).toEqual([
-      { q: 'Customer', limit: '25', offset: '0' },
-      { q: 'Customer', limit: '25', offset: '25' },
-      { q: 'Customer', limit: '25', offset: '0' },
+      { q: 'Customer', limit: '25' },
+      { q: 'Customer', limit: '25', cursor: customer1.id },
+      { q: 'Customer', limit: '25' },
     ])
   })
 

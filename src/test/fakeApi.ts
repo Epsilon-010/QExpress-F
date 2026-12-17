@@ -16,6 +16,15 @@ export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': contentType } })
 }
 
+/** One page of a list. `next` is the cursor of the following page; without it, this one is the last. */
+export function pageOf(
+  items: readonly unknown[],
+  total = items.length,
+  next: string | null = null,
+): Response {
+  return json(200, { items, total, next_cursor: next })
+}
+
 export function problem(status: number, detail: string): Response {
   return json(status, { type: 'about:blank', title: 'Error', status, detail })
 }

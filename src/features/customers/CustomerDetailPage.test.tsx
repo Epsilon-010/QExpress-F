@@ -32,7 +32,7 @@ describe('customer detail', () => {
       'XAXX010101000',
     ])
     expect(await screen.findByRole('row', { name: /Brand 1/ })).toBeInTheDocument()
-    expect(queriesTo(VEHICLES)).toEqual([{ customer_id: customer1.id, limit: '100', offset: '0' }])
+    expect(queriesTo(VEHICLES)).toEqual([{ customer_id: customer1.id, limit: '100' }])
   })
 
   it('shows a dash for the data the customer does not have', async () => {

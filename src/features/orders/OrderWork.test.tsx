@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Order, WorkItem } from '../../shared/api/types.ts'
 import { choiceIn, choicesIn, chosenIn } from '../../test/choices.ts'
 import { optionsIn, pickOption } from '../../test/controls.ts'
-import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
+import { inOrder, json, pageOf, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   antennaConcept,
   matsConcept,
@@ -52,7 +52,7 @@ async function openOrder(order: Order, routes: Parameters<typeof stubApi>[0] = {
     ...sessionOf(staff1),
     [ORDER]: () => json(200, order),
     [CATALOG]: () => json(200, { items: [antennaConcept, matsConcept, otherConcept], total: 3 }),
-    [WORKERS]: () => json(200, [worker1]),
+    [WORKERS]: () => pageOf([worker1]),
     ...routes,
   })
   const { user } = renderApp(`/orders/${order.id}`)
@@ -170,7 +170,7 @@ describe('requested work of an order', () => {
 
     await openNewItem(user)
 
-    expect(queriesTo(WORKERS)).toEqual([{ active: 'true' }])
+    expect(queriesTo(WORKERS)).toEqual([{ limit: '100', active: 'true' }])
     expect(work().queryByRole('button', { name: 'Agregar trabajo' })).not.toBeInTheDocument()
     expect(choicesIn(work().getByLabelText('Tipo'))).toEqual(['Mano de obra', 'Refacción', 'Otro taller'])
     expect(chosenIn(work().getByLabelText('Tipo'))).toBe('Mano de obra')
@@ -348,7 +348,7 @@ describe('requested work of an order', () => {
   })
 
   it('keeps a worker that is no longer active on the item until another is chosen', async () => {
-    const { callsTo, user } = await openOrder(worked, { [WORKERS]: () => json(200, []) })
+    const { callsTo, user } = await openOrder(worked, { [WORKERS]: () => pageOf([]) })
 
     await openEdit(user, 1)
     expect(await optionsIn(user, work().getByLabelText('Trabajador'))).toEqual([
@@ -626,7 +626,7 @@ describe('requested work of an order', () => {
     const { callsTo, user } = await openOrder(worked, {
       [WORKERS]: inOrder(
         () => problem(403, 'You do not have permission to do this'),
-        () => json(200, [worker1]),
+        () => pageOf([worker1]),
       ),
     })
 

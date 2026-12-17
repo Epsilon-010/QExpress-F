@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { choiceIn, chosenIn } from '../../test/choices.ts'
-import { inOrder, json, noContent, problem, stubApi } from '../../test/fakeApi.ts'
+import { inOrder, json, noContent, pageOf, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1, staff1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { sessionOf } from '../../test/sessions.ts'
@@ -18,7 +18,7 @@ const staff2: User = {
 const listOf =
   (...users: User[]) =>
   () =>
-    json(200, users)
+    pageOf(users)
 
 async function openUsers(routes: Parameters<typeof stubApi>[0]) {
   const api = stubApi({ ...sessionOf(admin1), 'GET /api/v1/users': listOf(admin1, staff1), ...routes })
@@ -54,6 +54,27 @@ describe('users list', () => {
         .slice(0, 4),
     ).toEqual(['Staff 1', 'staff1@example.com', 'Personal', 'No'])
     expect(callsTo('GET /api/v1/users')).toEqual([{ method: 'GET', path: '/api/v1/users', body: undefined }])
+  })
+
+  it('reads the users in pages and stays on the page after a change', async () => {
+    const { user, queriesTo } = await openUsers({
+      'GET /api/v1/users': inOrder(
+        () => pageOf([admin1], 26, admin1.id),
+        () => pageOf([staff1], 26),
+      ),
+      [`PATCH ${STAFF_PATH}`]: () => json(200, staff1),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await screen.findByRole('row', { name: /Staff 1/ })
+    expect(screen.getByText('Mostrando 26–26 de 26')).toBeInTheDocument()
+    await user.click(rowOf('Staff 1').getByRole('button', { name: 'Editar Staff 1' }))
+    await user.type(screen.getByLabelText('Nombre'), ' B')
+    await user.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await expect
+      .poll(() => queriesTo('GET /api/v1/users'))
+      .toEqual([{ limit: '25' }, { limit: '25', cursor: admin1.id }, { limit: '25', cursor: admin1.id }])
   })
 
   it('says it is loading before the list arrives', async () => {

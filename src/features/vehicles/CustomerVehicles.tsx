@@ -40,7 +40,7 @@ export function CustomerVehicles({ customerId }: { customerId: string }) {
   const change = useChange()
   const list = useLoaded(customerId, () =>
     api.GET('/api/v1/vehicles', {
-      params: { query: { customer_id: customerId, limit: MAX_VEHICLES, offset: 0 } },
+      params: { query: { customer_id: customerId, limit: MAX_VEHICLES } },
     }),
   )
   const vehicles = list.state?.data?.items
