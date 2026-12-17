@@ -36,6 +36,10 @@ const SUBSECTION_LABELS: Record<Subsection, string> = {
   mechanical: 'Componentes mecánicos',
 }
 
+/** The concept whose "MCA" on the paper form asks the brand, written in its note. */
+const BATTERY = 'Batería (MCA)'
+const BATTERY_BRAND = 'Marca de la batería'
+
 const YES_NO: readonly { label: string; present: boolean }[] = [
   { label: 'Sí', present: true },
   { label: 'No', present: false },
@@ -210,7 +214,7 @@ function ConceptAnswer({ concept, answer, editable, onAnswer }: ConceptAnswerPro
     )
   }
 
-  return (
+  const question = (
     <fieldset className="flex min-h-12 items-center justify-between gap-3 border-b border-line py-1.5 text-sm">
       <legend className="float-left">{concept.name}</legend>
       <span className="flex shrink-0 gap-1 rounded-full bg-raised p-1">
@@ -232,5 +236,25 @@ function ConceptAnswer({ concept, answer, editable, onAnswer }: ConceptAnswerPro
         ))}
       </span>
     </fieldset>
+  )
+  if (concept.name !== BATTERY) return question
+
+  return (
+    <div className="flex flex-col gap-2 pb-2">
+      {question}
+      {editable ? (
+        <TextField
+          label={BATTERY_BRAND}
+          type="text"
+          value={answer.note}
+          onChange={(note) => onAnswer({ note })}
+          autoComplete="off"
+        />
+      ) : (
+        <p className="text-sm">
+          {BATTERY_BRAND}: {answer.note === '' ? '—' : answer.note}
+        </p>
+      )}
+    </div>
   )
 }

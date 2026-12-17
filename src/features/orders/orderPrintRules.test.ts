@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { antennaConcept, matsConcept, notification1, order1, otherConcept } from '../../test/fixtures.ts'
-import { inventoryRows, noticeOf, printedDate, printedTime } from './orderPrintRules.ts'
+import { inventoryRows, noticeOf, pageFooterRule, printedDate, printedTime } from './orderPrintRules.ts'
 
 describe('printed inventory', () => {
   const answers = [
@@ -80,5 +80,21 @@ describe('printed moments', () => {
     expect(printedDate(moment)).toBe('04/12/2026')
     expect(printedTime(moment)).toBe('16:05')
     expect([printedDate(null), printedTime(null)]).toEqual(['', ''])
+  })
+})
+
+describe('footer of every printed page', () => {
+  it('names the folio, the customer and the page, so a loose page still tells its order', () => {
+    expect(pageFooterRule('G-12', 'Customer 1')).toBe(
+      '@page order-sheet { @bottom-center { content: "Orden G\\2d 12 \\b7  Customer 1 \\b7  Hoja " counter(page) " de " counter(pages); } }',
+    )
+  })
+
+  it('escapes every sign of the name, so no name can end the text nor the rule', () => {
+    const rule = pageFooterRule('G-1', 'A"}\\\n</style>')
+
+    const text = rule.slice(rule.indexOf('content: "') + 10, rule.indexOf('" counter(page)'))
+    expect(text).toMatch(/^[A-Za-z0-9 \\]*$/)
+    expect(text).toContain('A\\22 \\7d \\5c \\a \\3c \\2f style\\3e ')
   })
 })

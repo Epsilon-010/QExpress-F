@@ -7,6 +7,7 @@ import {
   type InventoryRow,
   inventoryRows,
   noticeOf,
+  pageFooterRule,
   PRINTED_SECTIONS,
   PRINTED_VIEWS,
   printedDate,
@@ -78,7 +79,7 @@ interface OrderPaperProps {
 }
 
 /**
- * The service order with the layout of the paper form, on a letter page. What the order does not have
+ * The service order with the layout of the paper form, on an oficio page. What the order does not have
  * yet stays blank, to be filled in by hand. Internal notes and cancelled work are left out.
  *
  * The blocks of the page are not flex items: browsers overlap those when a long order takes two pages.
@@ -96,8 +97,9 @@ export function OrderPaper({ order, concepts }: OrderPaperProps) {
   return (
     <article
       aria-label={`Orden de servicio ${folio}`}
-      className="order-sheet mx-auto min-h-[278mm] w-[215.9mm] space-y-[1mm] bg-sheet px-[8mm] py-[7mm] font-sheet text-[7.5pt] leading-[3.6mm] text-sheet-ink"
+      className="order-sheet mx-auto min-h-[332mm] w-[215.9mm] space-y-[1mm] bg-sheet px-[8mm] pt-[7mm] pb-[2mm] font-sheet text-[7.5pt] leading-[3.6mm] text-sheet-ink"
     >
+      <style>{pageFooterRule(folio, customer.name)}</style>
       <header className="flex items-start justify-end">
         <section
           aria-label="Taller"
@@ -329,7 +331,7 @@ function RequestedWork({ order }: { order: Order }) {
       <p className="border-x border-b border-sheet-ink text-center text-[6pt] leading-[3mm]">
         DAÑOS A REPARAR, COSTO DE MANO DE OBRA
       </p>
-      <div className="min-h-[36mm] border-x border-b border-sheet-ink px-[2mm] py-[1mm]">
+      <div className="min-h-[90mm] border-x border-b border-sheet-ink px-[2mm] py-[1mm]">
         {items.length > 0 ? (
           <ul aria-label={WORK_TITLE} className="text-[8pt] leading-[4mm]">
             {items.map((item) => (

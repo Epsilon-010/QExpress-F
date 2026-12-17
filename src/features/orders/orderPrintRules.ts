@@ -56,6 +56,22 @@ export function inventoryRows(
   })
 }
 
+/** A text as a CSS string: every sign but letters, digits and spaces goes as its code, so no text can end the string. */
+function cssText(text: string): string {
+  return Array.from(text, (sign) =>
+    /[A-Za-z0-9 ]/.test(sign) ? sign : `\\${(sign.codePointAt(0) ?? 0).toString(16)} `,
+  ).join('')
+}
+
+/**
+ * The foot of every printed page: the folio, the customer and the page. A long order takes two
+ * pages, and the second one, with the signatures, has to tell whose order it is when it comes loose.
+ */
+export function pageFooterRule(folio: string, customer: string): string {
+  const text = cssText(`Orden ${folio} · ${customer} · Hoja `)
+  return `@page order-sheet { @bottom-center { content: "${text}" counter(page) " de " counter(pages); } }`
+}
+
 const DATE = new Intl.DateTimeFormat('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const TIME = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 

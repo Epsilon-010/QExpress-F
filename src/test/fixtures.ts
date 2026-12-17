@@ -90,6 +90,15 @@ export const otherConcept: InventoryConcept = {
   position: 3,
 }
 
+export const batteryConcept: InventoryConcept = {
+  id: 'aaaaaaa4-aaaa-4aaa-8aaa-aaaaaaaaaaa4',
+  section: 'accessory',
+  subsection: 'mechanical',
+  name: 'Batería (MCA)',
+  value_type: 'yes_no',
+  position: 4,
+}
+
 export const damageMark1: DamageMark = {
   id: 'bbbbbbb1-bbbb-4bbb-8bbb-bbbbbbbbbbb1',
   view: 'left',
