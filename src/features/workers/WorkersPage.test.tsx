@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Worker } from '../../shared/api/types.ts'
 import { pickOption } from '../../test/controls.ts'
-import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
+import { inOrder, json, pageOf, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1, staff1, worker1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { sessionOf } from '../../test/sessions.ts'
@@ -23,7 +23,7 @@ const worker2: Worker = {
 const listOf =
   (...workers: Worker[]) =>
   () =>
-    json(200, workers)
+    pageOf(workers)
 
 async function openWorkers(routes: Parameters<typeof stubApi>[0]) {
   const api = stubApi({ ...sessionOf(staff1), [LIST]: listOf(worker1, worker2), ...routes })
@@ -54,7 +54,35 @@ describe('workers list', () => {
     expect(cellsOf('Worker 1')).toEqual(['Worker 1', '555 111 2233', 'Engines', 'Sí'])
     expect(cellsOf('Worker 2')).toEqual(['Worker 2', '—', '—', 'Sí'])
     expect(screen.getByLabelText('Mostrar')).toHaveTextContent('Activos')
-    expect(queriesTo(LIST)).toEqual([{ active: 'true' }])
+    expect(queriesTo(LIST)).toEqual([{ limit: '25', active: 'true' }])
+  })
+
+  it('moves between pages, asks for each once and starts over when the filter changes', async () => {
+    const { user, queriesTo } = await openWorkers({
+      [LIST]: inOrder(
+        () => pageOf([worker1], 26, worker1.id),
+        () => pageOf([worker2], 26),
+        () => pageOf([worker1], 26, worker1.id),
+        () => pageOf([worker2], 26),
+        listOf(worker2),
+      ),
+    })
+    expect(screen.getByText('Mostrando 1–1 de 26')).toBeInTheDocument()
+
+    await user.dblClick(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByRole('row', { name: /Worker 2/ })).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 26–26 de 26')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Anterior' }))
+    await screen.findByRole('row', { name: /Worker 1/ })
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
+    await screen.findByRole('row', { name: /Worker 2/ })
+    await pickOption(user, screen.getByLabelText('Mostrar'), 'Todos')
+
+    expect(await screen.findByText('Mostrando 1–1 de 1')).toBeInTheDocument()
+    const first = { limit: '25', active: 'true' }
+    const second = { ...first, cursor: worker1.id }
+    expect(queriesTo(LIST)).toEqual([first, second, first, second, { limit: '25' }])
   })
 
   it('asks for the inactive workers or for all of them when the filter changes', async () => {
@@ -70,7 +98,11 @@ describe('workers list', () => {
 
     await pickOption(user, screen.getByLabelText('Mostrar'), 'Todos')
     expect(await screen.findByRole('row', { name: /Worker 1/ })).toBeInTheDocument()
-    expect(queriesTo(LIST)).toEqual([{ active: 'true' }, { active: 'false' }, {}])
+    expect(queriesTo(LIST)).toEqual([
+      { limit: '25', active: 'true' },
+      { limit: '25', active: 'false' },
+      { limit: '25' },
+    ])
   })
 
   it('says so when there is no worker to show', async () => {

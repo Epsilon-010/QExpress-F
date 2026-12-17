@@ -6,7 +6,7 @@ import type { AuditEntry } from '../../shared/api/types.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { DataTable, ErrorAlert, TABLE_CELL, TABLE_ROW, TABLE_TEXT_CELL } from '../../shared/ui/DataTable.tsx'
 import { Pager } from '../../shared/ui/ListControls.tsx'
-import { PAGE_SIZE } from '../../shared/ui/listQuery.ts'
+import { FIRST_PLACE, LONGEST_PAGE, placeParams } from '../../shared/ui/listQuery.ts'
 import { EmptyState } from '../../shared/ui/EmptyState.tsx'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PageHeader } from '../../shared/ui/PageHeader.tsx'
@@ -45,15 +45,16 @@ export function AuditPage() {
 
 function AuditLog({ orderId }: { orderId: string }) {
   const [filters, setFilters] = useState(NO_FILTERS)
-  const [offset, setOffset] = useState(0)
-  const users = useLoaded('users', () => api.GET('/api/v1/users'))
+  const [place, setPlace] = useState(FIRST_PLACE)
+  const users = useLoaded('users', () =>
+    api.GET('/api/v1/users', { params: { query: { limit: LONGEST_PAGE } } }),
+  )
   const action = AUDIT_ACTIONS.find((known) => known.value === filters.action)?.value
-  const list = useLoaded(`${offset} ${filters.user} ${filters.action} ${filters.entity}`, () =>
+  const list = useLoaded(`${place.join()} ${filters.user} ${filters.action} ${filters.entity}`, () =>
     api.GET('/api/v1/audit-log', {
       params: {
         query: {
-          limit: PAGE_SIZE,
-          offset,
+          ...placeParams(place),
           ...(orderId ? { order_id: orderId } : {}),
           ...(filters.user ? { user_id: filters.user } : {}),
           ...(action ? { action } : {}),
@@ -65,12 +66,12 @@ function AuditLog({ orderId }: { orderId: string }) {
   const page = list.state?.data
   const userOptions = [
     ANY,
-    ...(users.state?.data ?? []).map((user) => ({ value: user.id, label: user.name })),
+    ...(users.state?.data?.items ?? []).map((user) => ({ value: user.id, label: user.name })),
   ]
 
   function filterBy(change: Partial<typeof NO_FILTERS>) {
     setFilters({ ...filters, ...change })
-    setOffset(0)
+    setPlace(FIRST_PLACE)
   }
 
   return (
@@ -107,9 +108,7 @@ function AuditLog({ orderId }: { orderId: string }) {
           ))}
         </DataTable>
       ) : null}
-      {page ? (
-        <Pager offset={offset} shown={page.items.length} total={page.total} onChange={setOffset} />
-      ) : null}
+      {page ? <Pager place={place} page={page} outdated={list.outdated} onChange={setPlace} /> : null}
     </>
   )
 }

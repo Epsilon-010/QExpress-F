@@ -15,6 +15,7 @@ const KNOWN_DETAILS: ReadonlyMap<string, string> = new Map([
   ['Customer not found', 'Cliente no encontrado'],
   ['Vehicle not found', 'Vehículo no encontrado'],
   ['That serial number is already registered', 'Ese número de serie ya está registrado'],
+  ['That page no longer exists', 'Esa página ya no existe. Vuelve a abrir la lista.'],
   ['Order not found', 'Orden no encontrada'],
   ['The vehicle does not belong to that customer', 'El vehículo no pertenece a ese cliente'],
   [

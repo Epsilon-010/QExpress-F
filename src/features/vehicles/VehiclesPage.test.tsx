@@ -11,7 +11,11 @@ const LIST = 'GET /api/v1/vehicles'
 const pageOf =
   (total: number, ...items: Vehicle[]) =>
   () =>
-    json(200, { items, total })
+    json(200, {
+      items,
+      total,
+      next_cursor: total > items.length ? (items.at(-1)?.id ?? null) : null,
+    })
 
 describe('vehicles list', () => {
   it('lists the first page with a link to the owner of each vehicle', async () => {
@@ -49,13 +53,15 @@ describe('vehicles list', () => {
       '—',
     )
     expect(screen.getByText('Mostrando 1–2 de 2')).toBeInTheDocument()
-    expect(queriesTo(LIST)).toEqual([{ limit: '25', offset: '0' }])
+    expect(queriesTo(LIST)).toEqual([{ limit: '25' }])
   })
 
   it('searches by plates, serial number, brand or model and pages through the matches', async () => {
     const { queriesTo } = stubApi({
       ...sessionOf(staff1),
-      [LIST]: inOrder(pageOf(1, vehicle1), pageOf(40, vehicle1), pageOf(40, vehicle1)),
+      [LIST]: inOrder(pageOf(1, vehicle1), pageOf(40, vehicle1), () =>
+        json(200, { items: [vehicle1], total: 40, next_cursor: null }),
+      ),
     })
 
     const { user } = renderApp('/vehicles')
@@ -68,9 +74,9 @@ describe('vehicles list', () => {
     expect(await screen.findByText('Mostrando 26–26 de 40')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
     expect(queriesTo(LIST)).toEqual([
-      { limit: '25', offset: '0' },
-      { q: 'abc', limit: '25', offset: '0' },
-      { q: 'abc', limit: '25', offset: '25' },
+      { limit: '25' },
+      { q: 'abc', limit: '25' },
+      { q: 'abc', limit: '25', cursor: vehicle1.id },
     ])
   })
 

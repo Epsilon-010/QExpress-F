@@ -32,7 +32,7 @@ function OrdersList({ search }: { search: string }) {
   const [query, setQuery] = useState({ ...FIRST_PAGE, q: search })
   const [statusChoice, setStatusChoice] = useState(ANY_STATUS)
   const status = ORDER_STATUSES.find((known) => known.value === statusChoice)?.value
-  const list = useLoaded(`${query.offset} ${statusChoice} ${query.q}`, () =>
+  const list = useLoaded(`${query.place.join()} ${statusChoice} ${query.q}`, () =>
     api.GET('/api/v1/orders', {
       params: { query: status ? { ...pageParams(query), status } : pageParams(query) },
     }),
@@ -41,7 +41,7 @@ function OrdersList({ search }: { search: string }) {
 
   function filterBy(choice: string) {
     setStatusChoice(choice)
-    setQuery({ q: query.q, offset: 0 })
+    setQuery({ ...FIRST_PAGE, q: query.q })
   }
 
   return (
@@ -62,7 +62,7 @@ function OrdersList({ search }: { search: string }) {
           label="Buscar órdenes"
           example="Folio, cliente o placas"
           initialText={search}
-          onSearch={(q) => setQuery({ q, offset: 0 })}
+          onSearch={(q) => setQuery({ ...FIRST_PAGE, q })}
         />
         <SelectField label="Estado" value={statusChoice} onChange={filterBy} options={STATUS_OPTIONS} />
       </div>
@@ -99,10 +99,10 @@ function OrdersList({ search }: { search: string }) {
       ) : null}
       {page ? (
         <Pager
-          offset={query.offset}
-          shown={page.items.length}
-          total={page.total}
-          onChange={(offset) => setQuery({ q: query.q, offset })}
+          place={query.place}
+          page={page}
+          outdated={list.outdated}
+          onChange={(place) => setQuery({ q: query.q, place })}
         />
       ) : null}
     </section>

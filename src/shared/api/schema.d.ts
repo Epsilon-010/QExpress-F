@@ -674,7 +674,7 @@ export interface components {
         };
         /**
          * AuditPage
-         * @description `total` counts every match, not only the ones in `items`.
+         * @description `total` counts every match, not only the ones in `items`; `next_cursor` is null on the last page.
          *
          *     `names` goes from the id of each user, customer, vehicle, worker or inventory concept these
          *     entries mention to its current name; a record that was deleted is not there.
@@ -686,6 +686,8 @@ export interface components {
             names: {
                 [key: string]: string;
             };
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -750,11 +752,13 @@ export interface components {
         };
         /**
          * CustomerPage
-         * @description `total` counts every match, not only the ones in `items`.
+         * @description `total` counts every match, not only the ones in `items`; `next_cursor` is null on the last page.
          */
         CustomerPage: {
             /** Items */
             items: components["schemas"]["CustomerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -1149,11 +1153,13 @@ export interface components {
         };
         /**
          * OrderPage
-         * @description `total` counts every match, not only the ones in `items`.
+         * @description `total` counts every match, not only the ones in `items`; `next_cursor` is null on the last page.
          */
         OrderPage: {
             /** Items */
             items: components["schemas"]["OrderListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -1498,6 +1504,18 @@ export interface components {
             role: components["schemas"]["Role"];
         };
         /**
+         * UserPage
+         * @description `total` counts every user, not only the ones in `items`; `next_cursor` is null on the last page.
+         */
+        UserPage: {
+            /** Items */
+            items: components["schemas"]["UserOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
          * UserUpdate
          * @description Send only the fields to change; a missing or null field is left as it is.
          */
@@ -1576,11 +1594,13 @@ export interface components {
         };
         /**
          * VehiclePage
-         * @description `total` counts every match, not only the ones in `items`.
+         * @description `total` counts every match, not only the ones in `items`; `next_cursor` is null on the last page.
          */
         VehiclePage: {
             /** Items */
             items: components["schemas"]["VehicleOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
             /** Total */
             total: number;
         };
@@ -1772,6 +1792,18 @@ export interface components {
             specialty: string | null;
         };
         /**
+         * WorkerPage
+         * @description `total` counts every worker, not only the ones in `items`; `next_cursor` is null on the last page.
+         */
+        WorkerPage: {
+            /** Items */
+            items: components["schemas"]["WorkerOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /**
          * WorkerUpdate
          * @description Send only the fields to change; a missing or null field is left as it is.
          *
@@ -1809,8 +1841,8 @@ export interface operations {
                 order_id?: string | null;
                 /** @description Rows per page */
                 limit?: number;
-                /** @description Rows to skip */
-                offset?: number;
+                /** @description The `next_cursor` of the page before; the first page when it is missing */
+                cursor?: string | null;
             };
             header?: never;
             path?: never;
@@ -1850,6 +1882,27 @@ export interface operations {
             };
             /** @description The role of the caller does not allow this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2299,8 +2352,8 @@ export interface operations {
                 q?: string | null;
                 /** @description Rows per page */
                 limit?: number;
-                /** @description Rows to skip */
-                offset?: number;
+                /** @description The `next_cursor` of the page before; the first page when it is missing */
+                cursor?: string | null;
             };
             header?: never;
             path?: never;
@@ -2340,6 +2393,27 @@ export interface operations {
             };
             /** @description The role of the caller does not allow this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3023,8 +3097,8 @@ export interface operations {
                 vehicle_id?: string | null;
                 /** @description Rows per page */
                 limit?: number;
-                /** @description Rows to skip */
-                offset?: number;
+                /** @description The `next_cursor` of the page before; the first page when it is missing */
+                cursor?: string | null;
             };
             header?: never;
             path?: never;
@@ -3064,6 +3138,27 @@ export interface operations {
             };
             /** @description The role of the caller does not allow this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5936,7 +6031,12 @@ export interface operations {
     };
     list_users_api_v1_users_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Rows per page */
+                limit?: number;
+                /** @description The `next_cursor` of the page before; the first page when it is missing */
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5949,7 +6049,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"][];
+                    "application/json": components["schemas"]["UserPage"];
                 };
             };
             /** @description Not authenticated, or the session is no longer valid */
@@ -5975,6 +6075,27 @@ export interface operations {
             };
             /** @description The role of the caller does not allow this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6646,8 +6767,8 @@ export interface operations {
                 q?: string | null;
                 /** @description Rows per page */
                 limit?: number;
-                /** @description Rows to skip */
-                offset?: number;
+                /** @description The `next_cursor` of the page before; the first page when it is missing */
+                cursor?: string | null;
             };
             header?: never;
             path?: never;
@@ -6687,6 +6808,27 @@ export interface operations {
             };
             /** @description The role of the caller does not allow this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7220,6 +7362,10 @@ export interface operations {
             query?: {
                 /** @description Only the active (true) or only the inactive (false) ones */
                 active?: boolean | null;
+                /** @description Rows per page */
+                limit?: number;
+                /** @description The `next_cursor` of the page before; the first page when it is missing */
+                cursor?: string | null;
             };
             header?: never;
             path?: never;
@@ -7233,7 +7379,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkerOut"][];
+                    "application/json": components["schemas"]["WorkerPage"];
                 };
             };
             /** @description Not authenticated, or the session is no longer valid */
@@ -7259,6 +7405,27 @@ export interface operations {
             };
             /** @description The role of the caller does not allow this */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": {
+                        /** Detail */
+                        detail: string;
+                        /** Status */
+                        status: number;
+                        /** Title */
+                        title: string;
+                        /**
+                         * Type
+                         * @default about:blank
+                         */
+                        type: string;
+                    };
+                };
+            };
+            /** @description The resource does not exist */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

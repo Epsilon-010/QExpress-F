@@ -18,7 +18,7 @@ const HEADERS = ['Marca', 'Modelo', 'Placas', 'N.º de serie', 'Cliente']
 /** Every vehicle of the workshop. A vehicle is added and edited from the page of its owner. */
 export function VehiclesPage() {
   const [query, setQuery] = useState(FIRST_PAGE)
-  const list = useLoaded(`${query.offset} ${query.q}`, () =>
+  const list = useLoaded(`${query.place.join()} ${query.q}`, () =>
     api.GET('/api/v1/vehicles', { params: { query: pageParams(query) } }),
   )
   const page = list.state?.data
@@ -33,7 +33,7 @@ export function VehiclesPage() {
       <div className={TOOLBAR}>
         <SearchBox
           label="Buscar por placas, número de serie, marca o modelo"
-          onSearch={(q) => setQuery({ q, offset: 0 })}
+          onSearch={(q) => setQuery({ ...FIRST_PAGE, q })}
         />
       </div>
 
@@ -67,10 +67,10 @@ export function VehiclesPage() {
       ) : null}
       {page ? (
         <Pager
-          offset={query.offset}
-          shown={page.items.length}
-          total={page.total}
-          onChange={(offset) => setQuery({ q: query.q, offset })}
+          place={query.place}
+          page={page}
+          outdated={list.outdated}
+          onChange={(place) => setQuery({ q: query.q, place })}
         />
       ) : null}
     </section>

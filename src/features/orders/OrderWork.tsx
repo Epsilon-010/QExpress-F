@@ -5,6 +5,7 @@ import type { OrderTotals, WorkItem, WorkStatus } from '../../shared/api/types.t
 import { useChange } from '../../shared/api/useChange.ts'
 import { useLoaded } from '../../shared/api/useLoaded.ts'
 import { ErrorAlert, ROW_ACTIONS } from '../../shared/ui/DataTable.tsx'
+import { LONGEST_PAGE } from '../../shared/ui/listQuery.ts'
 import { LoadingScreen } from '../../shared/ui/LoadingScreen.tsx'
 import { PanelSection } from '../../shared/ui/PanelSection.tsx'
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, ROW_BUTTON, ROW_BUTTON_DANGER } from '../../shared/ui/styles.ts'
@@ -41,7 +42,7 @@ interface WorkItemFormProps {
 /** The form of one work item. It reads the active workers when it opens, so the list is the current one. */
 function WorkItemForm({ item, saving, onSubmit, onCancel }: WorkItemFormProps) {
   const workers = useLoaded('active', () =>
-    api.GET('/api/v1/workers', { params: { query: { active: true } } }),
+    api.GET('/api/v1/workers', { params: { query: { limit: LONGEST_PAGE, active: true } } }),
   )
 
   if (workers.state === null) return <LoadingScreen />
@@ -64,7 +65,7 @@ function WorkItemForm({ item, saving, onSubmit, onCancel }: WorkItemFormProps) {
 
   return (
     <TextForm
-      fields={workItemFields(workers.state.data, item)}
+      fields={workItemFields(workers.state.data.items, item)}
       initialValues={item ? workItemFormValues(item) : NEW_WORK_ITEM_FORM}
       validate={validateWorkItemForm}
       saving={saving}

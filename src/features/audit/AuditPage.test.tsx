@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { AuditEntry } from '../../shared/api/types.ts'
 import { pickOption } from '../../test/controls.ts'
-import { json, problem, stubApi } from '../../test/fakeApi.ts'
+import { json, pageOf as listPage, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1, antennaConcept, order1, staff1, worker1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { sessionOf } from '../../test/sessions.ts'
@@ -11,7 +11,7 @@ import { formatMoment } from '../orders/orderLabels.ts'
 const LOG = 'GET /api/v1/audit-log'
 const USERS = 'GET /api/v1/users'
 const ORDER = `GET /api/v1/orders/${order1.id}`
-const FIRST = { limit: '25', offset: '0' }
+const FIRST = { limit: '25' }
 
 const workerRenamed: AuditEntry = {
   id: 'fffffff1-ffff-4fff-8fff-fffffffffff1',
@@ -45,9 +45,14 @@ const orderMoved: AuditEntry = {
 const pageOf =
   (total: number, ...items: AuditEntry[]) =>
   () =>
-    json(200, { items, total, names: { [worker1.id]: worker1.name } })
+    json(200, {
+      items,
+      total,
+      next_cursor: total > items.length ? (items.at(-1)?.id ?? null) : null,
+      names: { [worker1.id]: worker1.name },
+    })
 
-const routes = { ...sessionOf(admin1), [USERS]: () => json(200, [admin1, staff1]) }
+const routes = { ...sessionOf(admin1), [USERS]: () => listPage([admin1, staff1]) }
 
 const cellsOf = (name: RegExp) =>
   within(screen.getByRole('row', { name }))
@@ -104,7 +109,7 @@ describe('audit log', () => {
     const byStaff = { ...FIRST, user_id: staff1.id }
     expect(queriesTo(LOG)).toEqual([
       FIRST,
-      { limit: '25', offset: '25' },
+      { limit: '25', cursor: workerRenamed.id },
       byStaff,
       { ...byStaff, action: 'cancel' },
       { ...byStaff, action: 'cancel', entity_type: 'payment' },
@@ -131,7 +136,7 @@ describe('audit log', () => {
     expect(screen.queryByText('Solo los cambios de una orden.')).not.toBeInTheDocument()
     expect(queriesTo(LOG)).toEqual([
       { ...FIRST, order_id: order1.id },
-      { limit: '25', offset: '25', order_id: order1.id },
+      { limit: '25', cursor: orderMoved.id, order_id: order1.id },
       FIRST,
     ])
   })

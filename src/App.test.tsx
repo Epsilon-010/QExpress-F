@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { inOrder, json, noContent, problem, stubApi } from './test/fakeApi.ts'
+import { inOrder, json, noContent, pageOf, problem, stubApi } from './test/fakeApi.ts'
 import { admin1, staff1 } from './test/fixtures.ts'
 import { renderApp } from './test/renderApp.tsx'
 import { noSession, sessionOf } from './test/sessions.ts'
@@ -65,7 +65,7 @@ describe('session at startup', () => {
     const { callsTo } = stubApi({
       ...failing,
       'GET /api/v1/auth/me': inOrder(me, me, () => json(200, staff1)),
-      'GET /api/v1/workers': () => json(200, []),
+      'GET /api/v1/workers': () => pageOf([]),
     })
 
     const { user } = renderApp('/workers')
@@ -189,7 +189,7 @@ describe('app layout', () => {
     stubApi({
       ...noSession,
       ...sessionOf(admin1),
-      'GET /api/v1/users': () => json(200, [admin1]),
+      'GET /api/v1/users': () => pageOf([admin1]),
       'POST /api/v1/auth/logout': noContent,
       'POST /api/v1/auth/login': () => json(200, staff1),
     })
@@ -224,7 +224,7 @@ describe('app layout', () => {
     stubApi({
       ...noSession,
       ...sessionOf(staff1),
-      'GET /api/v1/workers': () => json(200, []),
+      'GET /api/v1/workers': () => pageOf([]),
       'POST /api/v1/auth/logout': () => problem(500, 'Internal Server Error'),
     })
 
@@ -298,7 +298,7 @@ describe('permissions', () => {
   })
 
   it('lets an admin open the users screen from the navigation', async () => {
-    stubApi({ ...sessionOf(admin1), 'GET /api/v1/users': () => json(200, [admin1]) })
+    stubApi({ ...sessionOf(admin1), 'GET /api/v1/users': () => pageOf([admin1]) })
 
     const { user } = renderApp('/')
     await user.click(await screen.findByRole('link', { name: 'Usuarios' }))

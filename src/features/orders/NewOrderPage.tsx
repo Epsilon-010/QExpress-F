@@ -94,7 +94,7 @@ function useVehiclesOf(customer: Customer | null) {
   const list = useLoaded(ownerId, async () => {
     if (ownerId === '') return { data: { ownerId, items: [] as Vehicle[] } }
     const { data, error } = await api.GET('/api/v1/vehicles', {
-      params: { query: { customer_id: ownerId, limit: MAX_VEHICLES, offset: 0 } },
+      params: { query: { customer_id: ownerId, limit: MAX_VEHICLES } },
     })
     return data ? { data: { ownerId, items: data.items } } : { error }
   })

@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { json, problem, stubApi } from '../../test/fakeApi.ts'
+import { json, pageOf, problem, stubApi } from '../../test/fakeApi.ts'
 import { admin1 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
 import { noSession } from '../../test/sessions.ts'
@@ -46,7 +46,7 @@ describe('LoginPage', () => {
     stubApi({
       ...noSession,
       'POST /api/v1/auth/login': () => json(200, admin1),
-      'GET /api/v1/users': () => json(200, [admin1]),
+      'GET /api/v1/users': () => pageOf([admin1]),
     })
 
     const { user } = renderApp('/users')

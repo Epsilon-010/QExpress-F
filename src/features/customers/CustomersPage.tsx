@@ -39,7 +39,7 @@ export function CustomersPage() {
   const [query, setQuery] = useState(FIRST_PAGE)
   const [panel, setPanel] = useState<Panel>(CLOSED)
   const change = useChange()
-  const list = useLoaded(`${query.offset} ${query.q}`, () =>
+  const list = useLoaded(`${query.place.join()} ${query.q}`, () =>
     api.GET('/api/v1/customers', { params: { query: pageParams(query) } }),
   )
   const page = list.state?.data
@@ -121,7 +121,7 @@ export function CustomersPage() {
         <SearchBox
           label="Buscar clientes"
           example="Nombre, teléfono o RFC"
-          onSearch={(q) => setQuery({ q, offset: 0 })}
+          onSearch={(q) => setQuery({ ...FIRST_PAGE, q })}
         />
       </div>
 
@@ -159,10 +159,10 @@ export function CustomersPage() {
       ) : null}
       {page ? (
         <Pager
-          offset={query.offset}
-          shown={page.items.length}
-          total={page.total}
-          onChange={(offset) => setQuery({ q: query.q, offset })}
+          place={query.place}
+          page={page}
+          outdated={list.outdated}
+          onChange={(place) => setQuery({ q: query.q, place })}
         />
       ) : null}
     </section>

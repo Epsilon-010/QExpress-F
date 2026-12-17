@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { json, stubApi } from '../test/fakeApi.ts'
+import { json, pageOf, stubApi } from '../test/fakeApi.ts'
 import { admin1, staff1 } from '../test/fixtures.ts'
 import { renderApp } from '../test/renderApp.tsx'
 import { sessionOf } from '../test/sessions.ts'
@@ -33,7 +33,7 @@ describe('AppLayout', () => {
   })
 
   it('keeps the screens that do not fit in the bar of a phone under a button', async () => {
-    stubApi({ ...sessionOf(admin1), 'GET /api/v1/users': () => json(200, [admin1]) })
+    stubApi({ ...sessionOf(admin1), 'GET /api/v1/users': () => pageOf([admin1]) })
     const { user } = renderApp('/')
     const more = await screen.findByRole('button', { name: 'Más' })
 
