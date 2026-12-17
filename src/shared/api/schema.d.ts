@@ -1168,7 +1168,8 @@ export interface components {
          * @description The reception of a vehicle with whatever is not registered yet, stored together or not at all.
          *
          *     `customer` and `vehicle` are the id of a registered one or the data of a new one; the rules of the
-         *     order are the ones of `OrderCreate`.
+         *     order are the ones of `OrderCreate`. `inventory` is optional and takes the items of
+         *     `PUT /orders/{order_id}/inventory`, with its rules (422 when one is wrong, and nothing is stored).
          *
          *     `request_id` is an id the caller makes up for this reception. Sending the same request again
          *     answers like the first time and stores nothing else; the same id with other data, once stored, is a 409.
@@ -1180,6 +1181,8 @@ export interface components {
             customer: string | components["schemas"]["CustomerCreate"];
             /** Fuel Level */
             fuel_level?: ("1/4" | "1/2" | "3/4" | "1/1" | "") | null;
+            /** Inventory */
+            inventory?: components["schemas"]["InventoryItemIn"][];
             /** Notes */
             notes?: string | null;
             /** Notify Phone */

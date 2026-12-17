@@ -4,6 +4,7 @@ import { inOrder, json, noContent, pageOf, problem, stubApi } from './test/fakeA
 import { admin1, staff1 } from './test/fixtures.ts'
 import { renderApp } from './test/renderApp.tsx'
 import { noSession, sessionOf } from './test/sessions.ts'
+import { newOrderDraftKey } from './features/orders/newOrderDraft.ts'
 
 const loginHeading = () => screen.findByRole('heading', { name: 'Iniciar sesión' })
 
@@ -183,6 +184,19 @@ describe('app layout', () => {
     expect(callsTo('POST /api/v1/auth/logout')).toEqual([
       { method: 'POST', path: '/api/v1/auth/logout', body: undefined },
     ])
+  })
+
+  it('forgets at logout the new orders that were being captured, and nothing else', async () => {
+    stubApi({ ...noSession, ...sessionOf(admin1), 'POST /api/v1/auth/logout': noContent })
+    localStorage.setItem(newOrderDraftKey(admin1.id), '{}')
+    localStorage.setItem(newOrderDraftKey(staff1.id), '{}')
+    localStorage.setItem('another-key', 'kept')
+
+    const { user } = renderApp('/')
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+
+    await loginHeading()
+    expect(Object.keys(localStorage)).toEqual(['another-key'])
   })
 
   it('does not send the next user back to the page where the previous one logged out', async () => {

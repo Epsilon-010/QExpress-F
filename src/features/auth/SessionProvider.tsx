@@ -4,6 +4,7 @@ import { problemMessage } from '../../shared/api/problemMessage.ts'
 import type { User } from '../../shared/api/types.ts'
 import { type LoginOutcome, loginFailure } from './loginOutcome.ts'
 import { type Session, SessionContext, type SessionState } from './sessionContext.ts'
+import { forgetEveryNewOrderDraft } from '../orders/newOrderDraft.ts'
 
 const ANONYMOUS: SessionState = { status: 'anonymous' }
 
@@ -60,6 +61,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch {
       return false
     }
+    forgetEveryNewOrderDraft()
     setState(ANONYMOUS)
     return true
   }, [])
