@@ -34,6 +34,7 @@ function isDraft(value: unknown): value is NewOrderDraft & { version: number } {
     field('version') === VERSION &&
     typeof field('requestId') === 'string' &&
     typeof field('savedAt') === 'string' &&
+    !Number.isNaN(Date.parse(String(field('savedAt')))) &&
     ['customerValues', 'vehicleValues', 'receptionValues', 'answers'].every((key) => {
       const part = field(key)
       return typeof part === 'object' && part !== null
@@ -60,13 +61,20 @@ export function writeNewOrderDraft(userId: string, draft: NewOrderDraft): void {
   }
 }
 
+/** Never fails: a browser that refuses its storage has no draft to forget. */
+function forget(keys: () => readonly string[]): void {
+  try {
+    for (const key of keys()) localStorage.removeItem(key)
+  } catch {
+    // Nothing stored, so nothing to remove.
+  }
+}
+
 export function forgetNewOrderDraft(userId: string): void {
-  localStorage.removeItem(newOrderDraftKey(userId))
+  forget(() => [newOrderDraftKey(userId)])
 }
 
 /** At logout: the drafts hold data of customers, and the browser may be shared. */
 export function forgetEveryNewOrderDraft(): void {
-  for (const key of Object.keys(localStorage)) {
-    if (key.startsWith(PREFIX)) localStorage.removeItem(key)
-  }
+  forget(() => Object.keys(localStorage).filter((key) => key.startsWith(PREFIX)))
 }

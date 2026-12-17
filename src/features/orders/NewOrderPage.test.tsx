@@ -14,6 +14,7 @@ import {
   vehicle1,
 } from '../../test/fixtures.ts'
 import { renderApp } from '../../test/renderApp.tsx'
+import { readNewOrderDraft } from './newOrderDraft.ts'
 import { sessionOf } from '../../test/sessions.ts'
 
 const CUSTOMERS = 'GET /api/v1/customers'
@@ -591,5 +592,26 @@ describe('new order', () => {
 
     await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
     expect(callsTo(CREATE)[0]?.body).not.toHaveProperty('inventory')
+  })
+
+  it('names the reception anew when the draft was of another customer than the one of the address', async () => {
+    const { callsTo } = stubApi({
+      ...staffAtReception(),
+      ...noMatches,
+      ...afterCreating,
+      ...receptionOf(vehicle1),
+    })
+    const first = renderApp('/orders/new')
+    await typeNewCustomerAndVehicle(first.user)
+    const drafted = readNewOrderDraft(staff1.id)?.requestId
+    first.unmount()
+
+    const { user } = renderApp(NEW_FOR_CUSTOMER)
+    await user.click(await screen.findByRole('radio', { name: 'Otro vehículo' }))
+    await user.click(screen.getByRole('button', { name: 'Crear orden' }))
+
+    await screen.findByRole('heading', { level: 1, name: 'Orden G-12' })
+    expect(callsTo(CREATE)[0]?.body).toMatchObject({ customer: customer1.id, vehicle: { brand: 'Brand 1' } })
+    expect(callsTo(CREATE)[0]?.body).not.toMatchObject({ request_id: drafted })
   })
 })

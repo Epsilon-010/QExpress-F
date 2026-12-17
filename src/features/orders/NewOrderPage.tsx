@@ -138,7 +138,8 @@ const isBlank = (values: Readonly<Record<string, string>>) =>
 function startOf(draft: NewOrderDraft | null, initialCustomer: Customer | null) {
   const sameCustomer = initialCustomer === null || draft?.customer?.id === initialCustomer.id
   return {
-    requestId: draft?.requestId ?? newRequestId(),
+    // A reception of another customer is another request: its id would be refused with other data.
+    requestId: sameCustomer ? (draft?.requestId ?? newRequestId()) : newRequestId(),
     customer: initialCustomer ?? draft?.customer ?? null,
     vehicleChoice: sameCustomer ? (draft?.vehicleChoice ?? null) : null,
     customerValues: draft?.customerValues ?? EMPTY_CUSTOMER_FORM,
