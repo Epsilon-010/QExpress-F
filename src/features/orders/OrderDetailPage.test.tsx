@@ -7,6 +7,7 @@ import { inOrder, json, problem, stubApi } from '../../test/fakeApi.ts'
 import {
   admin1,
   antennaConcept,
+  batteryConcept,
   customer1,
   matsConcept,
   order1,
@@ -54,11 +55,15 @@ describe('order detail', () => {
       Estado: 'Recibido',
       Cliente: 'Customer 1',
       'Teléfono del cliente': '555 444 5566',
+      Dirección: 'Street 1',
+      'C.P.': '01000',
+      RFC: 'XAXX010101000',
       Vehículo: 'Brand 1 Model 1',
       Tipo: 'Sedan',
       'Color del vehículo': 'Gray',
       Placas: 'ABC1234',
       'N.º de serie': '1HGCM82633A004352',
+      'N.º de motor': 'ENG001',
       Asesor: 'Staff 1',
       Ingreso: formatMoment(order1.received_at),
       'Entrega prometida': formatMoment(order1.promised_at),
@@ -359,6 +364,34 @@ describe('order inventory', () => {
 
     await user.click(answerOf('Antena', 'Sí'))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('takes the brand of the battery, as the MCA of the paper form asks, and keeps it with its answer', async () => {
+    const { callsTo, user } = await openOrder(
+      { ...order1, inventory: [{ concept_id: batteryConcept.id, present: true, note: 'LTH' }] },
+      {
+        [CATALOG]: () => json(200, { items: [antennaConcept, batteryConcept], total: 2 }),
+        [INVENTORY]: () => json(200, order1),
+      },
+    )
+    const brand = screen.getByLabelText('Marca de la batería')
+    expect(brand).toHaveValue('LTH')
+
+    await user.clear(brand)
+    await user.type(brand, ' Bosch ')
+    await user.click(screen.getByRole('button', { name: 'Guardar inventario' }))
+
+    await screen.findByRole('status')
+    expect(callsTo(INVENTORY).map((call) => call.body)).toEqual([
+      { items: [{ concept_id: batteryConcept.id, present: true, note: 'Bosch' }] },
+    ])
+  })
+
+  it('asks the brand of no concept but the battery', async () => {
+    await openOrder(order1)
+
+    expect(screen.queryByLabelText('Marca de la batería')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('textbox')).toEqual([screen.getByLabelText('Otras')])
   })
 
   it('leaves out the concepts with no answer', async () => {

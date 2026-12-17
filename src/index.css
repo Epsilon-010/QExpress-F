@@ -260,10 +260,21 @@ body {
   }
 }
 
-/* No page margin, so the browser adds no address nor date of its own; the sheet has its own margin. */
+/*
+ * Oficio paper, as the workshop uses: 21.6 × 34 cm. The page has only a bottom margin, which holds the
+ * folio and the page number; the browser adds no address nor date of its own there.
+ */
 @page order-sheet {
-  size: letter;
-  margin: 0;
+  size: 215.9mm 340mm;
+  margin: 0 0 6mm;
+
+  @bottom-center {
+    font:
+      6.5pt Arial,
+      sans-serif;
+    color: #000;
+    vertical-align: top;
+  }
 }
 
 .order-sheet {
